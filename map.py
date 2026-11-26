@@ -3,7 +3,9 @@ from pathlib import Path
 
 import folium
 
+import clusters
 from points import load_points
+from settings import BLIGHT_CLUSTER_MIN_LOTS, CLUSTER_RADIUS_M, FLOOD_CLUSTER_MIN_COMPLAINTS
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -25,14 +27,39 @@ def add_markers(map_object, points, address_column, color, label):
         ).add_to(layer)
 
 
+def add_cluster_layer(map_object, geojson, label, color, peak_description):
+    """Add a layer of shaded cluster polygons with a tooltip showing each cluster's peak."""
+    folium.GeoJson(
+        geojson,
+        name=label,
+        style_function=lambda feature: {'color': color, 'weight': 1,
+                                        'fillColor': color, 'fillOpacity': 0.35},
+        tooltip=folium.GeoJsonTooltip(fields=['peak'], aliases=[peak_description]),
+    ).add_to(map_object)
+
+
 def main():
     """Build the Jackson map."""
     blighted_lots = load_points(**BLIGHT_SOURCE)
     drainage_reports = load_points(**DRAINAGE_SOURCE)
 
+    complaint_density = clusters.density_grid(
+        [(latitude, longitude) for latitude, longitude, _ in drainage_reports],
+        [int(row['Total_Complaints'] or 1) for _, _, row in drainage_reports])
+    flood_clusters = clusters.cluster_mask(complaint_density, FLOOD_CLUSTER_MIN_COMPLAINTS)
+    blight_density = clusters.density_grid(
+        [(latitude, longitude) for latitude, longitude, _ in blighted_lots])
+    blight_clusters = clusters.cluster_mask(blight_density, BLIGHT_CLUSTER_MIN_LOTS)
+
     jackson_coords = [32.2988, -90.1848]
     m = folium.Map(location=jackson_coords, zoom_start=12, tiles=None)
     folium.TileLayer('OpenStreetMap', control=False).add_to(m)
+    add_cluster_layer(m, clusters.mask_to_geojson(flood_clusters, complaint_density),
+                      'Flood Report Clusters', '#2563eb',
+                      f'Peak drainage complaints within {CLUSTER_RADIUS_M} m')
+    add_cluster_layer(m, clusters.mask_to_geojson(blight_clusters, blight_density),
+                      'Blighted Lot Clusters', '#ea580c',
+                      f'Peak blighted lots within {CLUSTER_RADIUS_M} m')
     add_markers(m, blighted_lots, 'Address', 'gray', 'Blighted Lot')
     add_markers(m, drainage_reports, 'Address', 'blue', 'Drainage Report')
     folium.LayerControl(collapsed=False).add_to(m)
