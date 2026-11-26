@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent
 CSV_SOURCES = [
     {'filename': 'jackson-blight-all-wards-all.csv', 'address_column': 'Address',
      'latitude_column': 'Latitude', 'longitude_column': 'Longitude',
-     'encoding': 'utf-8-sig', 'color': 'gray', 'label': 'Vacant Lot'},
+     'encoding': 'utf-8-sig', 'color': 'gray', 'label': 'Blighted Lot'},
     {'filename': 'JacksonDrainage.csv', 'address_column': 'Address', 'color': 'blue', 'label': 'Drainage Report'},
 ]
 
