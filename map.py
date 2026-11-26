@@ -77,7 +77,7 @@ def add_uphill_lot_layers(map_object, lots, flow_results):
         (latitude, longitude, {'Address': row['Address'], 'Parcel': row['Parcel'],
                                'Flow distance to flood cluster (m)': result['flow_distance_m'],
                                'Elevation drop (m)': result['elevation_drop_m']})
-        for (latitude, longitude, row), result in uphill], '#16a34a')
+        for (latitude, longitude, row), result in uphill], '#00e676')
 
 
 def main():
