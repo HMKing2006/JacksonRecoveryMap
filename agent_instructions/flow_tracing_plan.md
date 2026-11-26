@@ -1,6 +1,9 @@
-# Plan: Flood Report Clusters, Vacancy Clusters, and Downhill Flow Tracing
+# Plan: Flood Report Clusters, Blighted Lot Clusters, and Downhill Flow Tracing
+
+> **Status: built.** On branch `flood-flow-tracing`. Run `python map.py` to rebuild the map and `data/lot_flow.csv`. See *Results and reality check* at the end. Where the build differed from this plan, the plan text below has been updated.
 
 Supports **Priority 1: Green Floodwater Infrastructure** in *Land Reuse Principles – Draft 1*:
+
 > Find high flood risk areas (FEMA flood zones and clusters of drainage 311 reports). Shortly uphill of high flood risk areas, place retention basins …
 
 ## Goal
@@ -8,25 +11,25 @@ Supports **Priority 1: Green Floodwater Infrastructure** in *Land Reuse Principl
 Add three things to the Jackson map:
 
 1. **Flood report clusters**: a shaded overlay showing where drainage 311 complaints are concentrated.
-2. **Vacancy clusters**: a shaded overlay showing where vacant/blighted lots are concentrated.
-3. **Downhill flow tracing**: for every vacant lot, follow the path surface water would take downhill for up to **500 m**. If that path enters a flood report cluster, the lot is a candidate for a retention basin, bioswale, or rain garden.
+2. **Blighted lot clusters**: a shaded overlay showing where blighted lots are concentrated.
+3. **Downhill flow tracing**: for every blighted lot, follow the path surface water would take downhill for up to **500 m**. If that path enters a flood report cluster, the lot is a candidate for a retention basin, bioswale, or rain garden.
 
 FEMA flood zones are left out for now. Flood risk areas are defined only by complaint clusters to start.
 
 ## Decisions already made
 
-| Decision | Choice |
-|---|---|
-| Elevation source | USGS 3DEP elevation service, resampled to **5 m** cells |
-| Flow library | **pysheds** |
-| Question asked per lot | **Downhill trace** from the lot (not upstream catchments) |
-| How far counts as "shortly uphill" | **500 m** of flow path |
-| What counts as a flood risk area | **Clusters of drainage 311 complaints** only (FEMA added later) |
+| Decision                           | Choice                                                                |
+| ---------------------------------- | --------------------------------------------------------------------- |
+| Elevation source                   | USGS 3DEP elevation service, resampled to **5 m** cells         |
+| Flow library                       | **pysheds**                                                     |
+| Question asked per lot             | **Downhill trace** from the lot (not upstream catchments)       |
+| How far counts as "shortly uphill" | **500 m** of flow path                                          |
+| What counts as a flood risk area   | **Clusters of drainage 311 complaints** only (FEMA added later) |
 
 ## What the data looks like
 
 - **Drainage complaints** (`data/JacksonDrainage.csv`): 1,829 addresses and 2,179 complaints. `Total_Complaints` ranges from 1 to 6 per address, and `Risk_Level` appears to be derived from it (1,560 LOW, 252 MODERATE, 17 HIGH). 1,599 addresses geocode. A few land far outside Jackson (one at latitude 31.25), so points outside the study area must be dropped.
-- **Vacant/blighted lots** (`data/jackson-blight-all-wards-all.csv`): 3,210 lots, all with coordinates. This is the file the map currently labels "Vacant Lot". Note that it is a *blight* list: it includes Board-up (400), Vehicle (639), and Structure Fire (94) cases, not only empty lots. See Open Questions.
+- **Blighted lots** (`data/jackson-blight-all-wards-all.csv`): 3,210 lots, all with coordinates. This file was labeled "Vacant Lot" on the original map. It is a *blight* list: it includes Board-up (400), Vehicle (639), and Structure Fire (94) cases, not only empty lots.
 - **Study area**: the blight lots span about −90.331 to −90.106 longitude and 32.196 to 32.399 latitude. With a ~1 km buffer, so traces near the edge don't run off the map, the area is about **23 km × 25 km**, or roughly 4,600 × 5,000 cells at 5 m.
 
 ## Approach
@@ -41,14 +44,16 @@ PROJECTED_CRS = 'EPSG:26915'          # UTM zone 15N, units are meters
 DEM_CELL_M = 5                        # elevation grid resolution
 CLUSTER_CELL_M = 50                   # clustering grid resolution (multiple of DEM_CELL_M)
 CLUSTER_RADIUS_M = 250                # "nearby" distance used for clustering
-FLOOD_CLUSTER_MIN_COMPLAINTS = 5      # complaints within radius to count as a cluster
-VACANCY_CLUSTER_MIN_LOTS = 10         # vacant lots within radius to count as a cluster
+FLOOD_CLUSTER_MIN_COMPLAINTS = 8      # complaints within radius to count as a cluster
+BLIGHT_CLUSTER_MIN_LOTS = 15          # blighted lots within radius to count as a cluster
 MAX_FLOW_DISTANCE_M = 500             # how far downhill to trace from each lot
 ```
 
+**Chosen thresholds:** 8 complaints and 15 lots. Each picks out roughly the densest 5% of the areas with any reports or lots. One address has at most 6 complaints, so a threshold of 8 means a flood cluster always involves more than one address. At these values, 26% of complaints and 31% of blighted lots fall inside their clusters, covering about 9 km² and 8 km².
+
 The study area is converted to UTM meters once, rounded outward to whole 50 m. All grids then share one origin, so a 50 m cluster cell lines up exactly with a 10 × 10 block of 5 m elevation cells.
 
-The thresholds above are starting points. Before settling them, compare the mean density, about 0.7 complaints and about 1.1 vacant lots per 250 m circle, with what clusters look like on the map. Absolute counts were chosen over percentiles because they are easy to explain to city staff: "5 or more complaints within 250 m".
+Absolute counts were chosen over percentiles because they are easy to explain to city staff: "8 or more complaints within 250 m".
 
 ### 2. Load points once (small refactor of `map.py`)
 
@@ -64,7 +69,7 @@ Drop points outside `STUDY_AREA_LATLON` during loading, which also removes the m
 One method, used for both overlays:
 
 1. **Project** points from lat/long to UTM meters with `pyproj`.
-2. **Count** points per 50 m cell with `numpy.histogram2d`. Complaints are weighted by `Total_Complaints`; vacant lots count as 1.
+2. **Count** points per 50 m cell. Complaints are weighted by `Total_Complaints`; blighted lots count as 1.
 3. **Smooth** by summing counts within `CLUSTER_RADIUS_M` of each cell, using `scipy.ndimage.convolve` with a disk-shaped kernel. Each cell now holds "number of complaints within 250 m".
 4. **Threshold**: cells at or above the minimum count are cluster cells (a True/False mask).
 5. **Outline** the mask as polygons with `rasterio.features.shapes`, convert the polygon coordinates back to lat/long, and return GeoJSON.
@@ -115,33 +120,33 @@ def trace_downhill(flow_direction, row, col, max_distance_m):
     """Yield (row, col, distance_m) for each cell water passes through after leaving (row, col)."""
 ```
 
-For each vacant lot:
+For each blighted lot:
 
 1. Project the lot to UTM and find its 5 m cell.
 2. If the lot is **already inside** a flood cluster, record that and don't trace. It is not "uphill" of the flood area, but it may matter for the constructed-wetlands question.
 3. Otherwise, trace downhill until the path enters a flood cluster cell, leaves the map, reaches a sink, or passes 500 m.
 
-Results go to `data/lot_flow.csv`, one row per lot. Delete the file to recompute.
+Results go to `data/lot_flow.csv`, one row per lot, rewritten on every run. The slow part, flow directions (~30 s), is cached in `data/jackson_flow_direction_5m.tif` instead, because it depends only on the elevation data. Tracing all lots takes about a second, so changing a cluster threshold never leaves stale results.
 
-| Column | Meaning |
-|---|---|
-| `parcel`, `address`, `latitude`, `longitude` | Lot identity, copied from the blight file |
-| `inside_flood_cluster` | True if the lot itself sits in a flood cluster |
-| `drains_to_flood_cluster` | True if the downhill path reaches a flood cluster within 500 m |
-| `flow_distance_m` | Path length to the first flood cluster cell (blank if none) |
-| `elevation_drop_m` | Lot elevation minus elevation where the path enters the cluster (from the raw, unfilled DEM) |
+| Column                                               | Meaning                                                                                      |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `parcel`, `address`, `latitude`, `longitude` | Lot identity, copied from the blight file                                                    |
+| `inside_flood_cluster`                             | True if the lot itself sits in a flood cluster                                               |
+| `drains_to_flood_cluster`                          | True if the downhill path reaches a flood cluster within 500 m                               |
+| `flow_distance_m`                                  | Path length to the first flood cluster cell (blank if none)                                  |
+| `elevation_drop_m`                                 | Lot elevation minus elevation where the path enters the cluster (from the raw, unfilled DEM) |
 
 ### 7. Map layers (`map.py`)
 
 Each layer is a separate entry in the layer control so they can be toggled:
 
-| Layer | Look |
-|---|---|
-| Flood report clusters | Blue shaded polygons; tooltip shows the peak complaint count |
-| Vacancy clusters | Orange shaded polygons; tooltip shows the peak lot count |
+| Layer                         | Look                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------------- |
+| Flood report clusters         | Blue shaded polygons; tooltip shows the peak complaint count                                |
+| Blighted lot clusters         | Orange shaded polygons; tooltip shows the peak lot count                                    |
 | Lots uphill of flood clusters | Green markers for `drains_to_flood_cluster` lots; popup shows distance and elevation drop |
-| Flow paths (off by default) | Thin blue polylines from each green lot to where it enters the cluster |
-| Existing markers | Unchanged |
+| Flow paths (off by default)   | Thin blue polylines from each green lot to where it enters the cluster                      |
+| Existing markers              | Unchanged                                                                                   |
 
 ## Build order
 
@@ -166,11 +171,35 @@ Each phase ends with something visible on the map, so problems are caught early.
 - **One point per lot.** Each lot is traced from its geocoded point, not its whole parcel.
 - **Complaints aren't floods.** 311 reports reflect who calls the city as well as where water collects. Add FEMA zones as a second flood source to balance this.
 
-## Open questions
+## Resolved questions
 
-1. **Which lots count as "vacant"?** The plan uses all 3,210 blight lots, matching the current map. Should Vehicle (639) and Board-up (400) cases be excluded, since those properties usually still have a structure? `VacantLots.csv` is a cleaner list, but only 97 of its 786 addresses currently geocode. Its parcel IDs might be matched to blight-file coordinates instead.
-2. **Which complaint types count?** The plan includes all of them. Cave-ins (137), manhole problems (60), and bridge maintenance (39) may not indicate surface flooding.
-3. **Thresholds.** Confirm the cluster thresholds after seeing them on the map (Build order step 3).
+1. **Which lots count?** All 3,210 lots in the blight spreadsheet. Their markers are labeled "Blighted Lot", not "Vacant Lot", because the list includes board-ups, vehicles, and fire cases.
+2. **Which complaint types count?** All of them.
+3. **Thresholds.** 8 complaints and 15 blighted lots within 250 m (see step 1).
+
+## Results and reality check
+
+**Results:** 248 blighted lots sit inside a flood report cluster, and **299 drain into one within 500 m**. Those 299 are the green markers on the map. Their median path is 184 m with a 3.7 m drop. 2,534 lots reach 500 m without meeting a cluster, and 129 traces stop early at a sink or unresolved flat.
+
+**Where clusters fall:** Blighted lot clusters are in west and south Jackson. Flood report clusters are spread across north and northeast Jackson, with a large one around UMMC and Belhaven along Eubanks and Town Creek. The two overlap mainly along Lynch Creek in west Jackson and in south Jackson, so most green lots are there. The north-heavy pattern of complaints may partly reflect who calls 311.
+
+**Elevation grid:** 5,120 × 4,750 cells, 63.8–149.3 m, with no missing cells. Elevation changes across tile edges are no larger than anywhere else, so there are no seams. Two spot checks (224 Alabama Ave, 96.9 m; a Woodrow Wilson Ave lot, 105.6 m) match the USGS point service exactly.
+
+**Flow follows real creeks:** High-accumulation flow lines (>25 ha draining through) line up with mapped Town, Lynch, Eubanks, Hanging Moss, Purple, Big, and Trahon Creeks on the USGS topo map.
+
+**Fake ponds:** Filling raised 5.6% of the area by more than 1 m. The biggest fills are the Pearl River floodplain behind levees and highway embankments (mostly in Rankin County), Lake Hico (a real lake), and the square ponds near Richland Creek (they look like real treatment ponds). 271 lot traces (8%) pass through a filled patch over 1 ha. Only 8 of the 299 flagged lots do, so filling barely affects the positive results. Its likelier effect is missed matches, where a pond reroutes a trace away from a cluster. Swapping in WhiteboxTools' least-cost breaching would address this if it matters.
+
+**Hand-checked lots:** Five flagged lots at different distances, drawn over the USGS topo map:
+
+| Lot | Path | Check |
+| --- | --- | --- |
+| 4624 Hanging Moss Rd | 35 m | Drops into the cluster around the creek beside it |
+| 3706 Skyline Dr | 104 m | Runs down the street into the cluster to the south |
+| 3938 Oakhill Dr | 223 m | Runs north into a mapped creek, then into the cluster |
+| 840 Myrtlewood Dr | 314 m | Follows a mapped intermittent stream east to the cluster edge |
+| 1345 Winnrose St | 498 m | Follows Purple Creek downstream to a small cluster cell |
+
+All five end lower than they start. Individual steps sometimes rise slightly in the raw elevation data where a path crosses a road embankment that conditioning filled over.
 
 ## Later
 
