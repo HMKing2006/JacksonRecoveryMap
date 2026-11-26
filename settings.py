@@ -14,7 +14,7 @@ DEM_CELL_M = 5
 # out to CLUSTER_OUTLINE_M; flow tracing aims for the flood report shading.
 CLUSTER_DISTANCE_M = 100
 CLUSTER_MIN_COUNT = 3
-CLUSTER_OUTLINE_M = 50
+CLUSTER_OUTLINE_M = 100
 
 # "Shortly uphill": how far along the downhill flow path to look for a flood cluster.
 MAX_FLOW_DISTANCE_M = 500
