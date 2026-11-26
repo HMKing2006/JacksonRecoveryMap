@@ -1,4 +1,4 @@
-# Flood Report Clusters, Blighted Lot Clusters, and Downhill Flow Tracing
+# Drainage Report Clusters, Blighted Lot Clusters, and Downhill Flow Tracing
 
 > **Status: built** on branch `flood-flow-tracing`. Run `.venv/bin/python map.py` to rebuild `map.html` and `data/lot_flow.csv`.
 
@@ -8,9 +8,9 @@ Supports **Priority 1: Green Floodwater Infrastructure** in *Land Reuse Principl
 
 ## What it does
 
-1. **Flood report clusters**: blue shading where drainage 311 complaints are concentrated.
+1. **Drainage report clusters**: blue shading where drainage 311 complaints are concentrated.
 2. **Blighted lot clusters**: orange shading where blighted lots are concentrated.
-3. **Downhill flow tracing**: for every blighted lot, follows the path surface water takes downhill for up to **500 m**. Lots whose path enters a flood report cluster, and lots already inside one, are marked **Bioretention Suggested**: candidates for a retention basin, bioswale, or rain garden.
+3. **Downhill flow tracing**: for every blighted lot, follows the path surface water takes downhill for up to **500 m**. Lots whose path enters a drainage report cluster, and lots already inside one, are marked **Bioretention Suggested**: candidates for a retention basin, bioswale, or rain garden.
 
 FEMA flood zones are not included yet. Flood risk areas are defined only by complaint clusters.
 
@@ -65,7 +65,7 @@ Both overlays use the same rule, which is easy to explain to city staff: "3 or m
 1. **Find cores** (`find_clusters`). A point is a core when the complaints or lots within 200 m, its own included, add up to 3 or more. This uses scikit-learn's `DBSCAN`. Complaints are weighted by `Total_Complaints`; each lot counts as 1. A single address with 3+ complaints can form a cluster by itself, and this is intended.
 2. **Chain.** Cores within 200 m of each other join one cluster, and any point within 200 m of a core joins it too. The linking distance was first 100 m, then 150 m. It was raised so that neighboring clusters merge instead of overlapping as separate shapes.
 3. **Outline** (`outline_clusters`). Buffer each clustered point by 100 m and merge the circles with shapely, so each shape follows its points. The outline was first 50 m; it was widened because clusters looked too localized.
-4. **Map and mask.** `outlines_to_geojson` produces the shaded layers. `outlines_to_mask` rasterizes the flood report outlines onto the 5 m grid as the target for flow tracing.
+4. **Map and mask.** `outlines_to_geojson` produces the shaded layers. `outlines_to_mask` rasterizes the drainage report outlines onto the 5 m grid as the target for flow tracing.
 
 ### Elevation (`elevation.py`)
 
@@ -85,17 +85,17 @@ These take about 30 s and are cached in `data/jackson_flow_direction_5m.tif`, be
 For each blighted lot:
 
 1. Find the lot's 5 m cell.
-2. If the lot is **already inside** a flood report cluster, record that and don't trace. It is not "uphill" of the flood area, but it is still marked Bioretention Suggested, and it may matter for the constructed-wetlands question.
-3. Otherwise, follow the flow directions downhill (`trace_downhill`) until the path enters a flood report cluster, leaves the map, reaches a sink, or passes 500 m. Distance is measured along the path, so a diagonal step counts 7.1 m and a straight step 5 m.
+2. If the lot is **already inside** a drainage report cluster, record that and don't trace. It is not "uphill" of the flood area, but it is still marked Bioretention Suggested, and it may matter for the constructed-wetlands question.
+3. Otherwise, follow the flow directions downhill (`trace_downhill`) until the path enters a drainage report cluster, leaves the map, reaches a sink, or passes 500 m. Distance is measured along the path, so a diagonal step counts 7.1 m and a straight step 5 m.
 
 Tracing all lots takes about a second, so results are recomputed on every run and never go stale when settings change. They are written to `data/lot_flow.csv`:
 
 | Column                                       | Meaning                                                                                       |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `parcel`, `address`, `latitude`, `longitude` | Lot identity, copied from the blight file                                                     |
-| `inside_flood_cluster`                       | True if the lot itself sits in a flood report cluster                                         |
-| `drains_to_flood_cluster`                    | True if the downhill path reaches a flood report cluster within 500 m                         |
-| `flow_distance_m`                            | Path length to the first flood report cluster cell (blank if none)                            |
+| `inside_flood_cluster`                       | True if the lot itself sits in a drainage report cluster                                         |
+| `drains_to_flood_cluster`                    | True if the downhill path reaches a drainage report cluster within 500 m                         |
+| `flow_distance_m`                            | Path length to the first drainage report cluster cell (blank if none)                            |
 | `elevation_drop_m`                           | Lot elevation minus elevation where the path enters the cluster (from the raw elevation data) |
 
 ### Map layers (`map.py`)
@@ -104,21 +104,21 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 
 | Layer                         | Look                                                                                         |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| Flood report clusters         | Blue shading 100 m around clustered addresses; tooltip shows complaints and addresses        |
+| Drainage report clusters         | Blue shading 100 m around clustered addresses; tooltip shows complaints and addresses        |
 | Blighted lot clusters         | Orange shading 100 m around clustered lots; tooltip shows the number of lots                 |
 | Blighted Lot                  | Gray dots; popup shows address and parcel                                                    |
 | Drainage Report               | Dark blue dots; popup shows address and complaint count                                      |
-| Bioretention Suggested        | Bright green (`#00e676`) dots drawn on top of the gray dots for lots inside or uphill of a flood report cluster; popup gives the reason, including flow distance and elevation drop for uphill lots |
-| Flow paths (off by default)   | Blue lines from each uphill lot to where it enters a flood report cluster                    |
+| Bioretention Suggested        | Bright green (`#00e676`) dots drawn on top of the gray dots for lots inside or uphill of a drainage report cluster; popup gives the reason, including flow distance and elevation drop for uphill lots |
+| Flow paths (off by default)   | Blue lines from each uphill lot to where it enters a drainage report cluster                    |
 
 ## Results
 
 **Clusters:**
-- **Flood reports:** 218 clusters cover 1,137 addresses (74% of complaints) and about 22 km². A typical cluster is about 390 m across, and the largest has 31 addresses.
+- **Drainage reports:** 218 clusters cover 1,137 addresses (74% of complaints) and about 22 km². A typical cluster is about 390 m across, and the largest has 31 addresses.
 - **Blighted lots:** 139 clusters cover 2,872 lots (89%) and about 39 km². Blighted lots are much denser than complaints, so the same rule groups almost all of them. In west Jackson the clusters chain into long bands, and the largest holds 540 lots. A typical cluster is about 480 m across.
 
 **Flow tracing:**
-- 658 blighted lots sit inside a flood report cluster, and 925 drain into one within 500 m. Together, these **1,583 lots (49% of blighted lots) are marked Bioretention Suggested**.
+- 658 blighted lots sit inside a drainage report cluster, and 925 drain into one within 500 m. Together, these **1,583 lots (49% of blighted lots) are marked Bioretention Suggested**.
 - Their median path is 188 m with a 3.8 m drop.
 - 1,526 lots reach 500 m without meeting a cluster, and 101 traces stop early at a sink or unresolved flat.
 - The 925 uphill lots split across central-west (315), south (312), north (278), and central-east Jackson (20).
@@ -138,13 +138,13 @@ Complaints are concentrated in north and northeast Jackson, while blight is conc
 
 Only 18 of the 925 uphill lots' paths cross a filled patch over 1 ha, so filling barely affects the positive results. Its likelier effect is missed matches, where a pond reroutes a trace away from a cluster. Swapping in WhiteboxTools' least-cost breaching for the filling step would address this if it matters.
 
-**Cluster masks:** All 1,137 clustered complaint addresses fall inside the flood report shading, and none of the 457 unclustered addresses do.
+**Cluster masks:** All 1,137 clustered complaint addresses fall inside the drainage report shading, and none of the 457 unclustered addresses do.
 
 **Hand-checked lots:** Five paths were drawn over the USGS topo map. Each runs down a street or along a mapped creek into its cluster, and each ends lower than it starts. This check was done against the first version's flood clusters (see below). The flow directions are unchanged since then. Under the current clusters, 3706 Skyline Dr and 1345 Winnrose St drain into a cluster. 4624 Hanging Moss Rd and 840 Myrtlewood Dr now sit inside a cluster, and 3938 Oakhill Dr is not flagged.
 
 ## Changes from the first version
 
-- **Clusters:** Both overlays first counted points within 250 m on a 50 m grid. Flood report clusters needed 8+ complaints and blighted lot clusters needed 15+ lots. That method missed tight groups: 87 groups of 3+ complaints within 100 m of each other got no shading. Its outlines were also coarse blobs reaching up to 250 m past the points. Both overlays now use DBSCAN. It started with 100 m linking and a 50 m outline (478 uphill lots), then a 100 m outline (544), then 150 m linking (773), then 200 m linking (925). Under the first version, 299 lots were uphill.
+- **Clusters:** Both overlays first counted points within 250 m on a 50 m grid. Drainage report clusters needed 8+ complaints and blighted lot clusters needed 15+ lots. That method missed tight groups: 87 groups of 3+ complaints within 100 m of each other got no shading. Its outlines were also coarse blobs reaching up to 250 m past the points. Both overlays now use DBSCAN. It started with 100 m linking and a 50 m outline (478 uphill lots), then a 100 m outline (544), then 150 m linking (773), then 200 m linking (925). Under the first version, 299 lots were uphill.
 - **Map points:** Points were originally folium pin markers. With 5,000+ pins the 7.8 MB page lagged, so they are now canvas dots (1.4 MB for that version of the map).
 - **Study area grid:** It used to round to the 50 m cluster grid. It now rounds to whole 5 m cells, which shifted the edges by up to 40 m. Every lot's result was unchanged.
 
