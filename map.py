@@ -1,4 +1,4 @@
-"""Build map.html: drainage complaints, blighted lots, their clusters, and lots uphill of flood clusters."""
+"""Build map.html: drainage complaints, blighted lots, their clusters, and lots suggested for bioretention."""
 from html import escape
 from pathlib import Path
 
@@ -57,27 +57,36 @@ def add_cluster_layer(map_object, geojson, label, color, tooltip_fields):
     ).add_to(map_object)
 
 
-def add_uphill_lot_layers(map_object, lots, flow_results):
-    """Mark lots whose water drains into a flood report cluster, and draw their flow paths."""
-    uphill = [(lot, result) for lot, result in zip(lots, flow_results)
-              if result['drains_to_flood_cluster']]
+def bioretention_reason(result):
+    """Explain why a lot is suggested for bioretention, or return None if it isn't."""
+    if result['inside_flood_cluster']:
+        return 'Inside a flood report cluster'
+    if result['drains_to_flood_cluster']:
+        return (f"Water flows {result['flow_distance_m']} m downhill into a flood report "
+                f"cluster, dropping {result['elevation_drop_m']} m")
+    return None
+
+
+def add_bioretention_layers(map_object, lots, flow_results):
+    """Mark lots inside or uphill of a flood report cluster, and draw the uphill lots' flow paths."""
+    suggested = [(lot, result) for lot, result in zip(lots, flow_results)
+                 if bioretention_reason(result)]
 
     paths = [{'type': 'Feature', 'properties': {},
               'geometry': {'type': 'LineString',
                            'coordinates': [[round(longitude, 6), round(latitude, 6)] for
                                            latitude, longitude in flow.path_to_latlon(result['path'])]}}
-             for _, result in uphill]
+             for _, result in suggested if result['drains_to_flood_cluster']]
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': paths},
         name='Flow Paths', show=False,
         style_function=lambda feature: {'color': '#1d4ed8', 'weight': 3},
     ).add_to(map_object)
 
-    add_point_layer(map_object, 'Lots Uphill of Flood Clusters', [
+    add_point_layer(map_object, 'Bioretention Suggested', [
         (latitude, longitude, {'Address': row['Address'], 'Parcel': row['Parcel'],
-                               'Flow distance to flood cluster (m)': result['flow_distance_m'],
-                               'Elevation drop (m)': result['elevation_drop_m']})
-        for (latitude, longitude, row), result in uphill], '#00e676')
+                               'Reason': bioretention_reason(result)})
+        for (latitude, longitude, row), result in suggested], '#00e676')
 
 
 def main():
@@ -97,8 +106,10 @@ def main():
     flood_mask = clusters.outlines_to_mask(flood_outlines)
     flow_results = flow.trace_lots(blighted_lots, flood_mask)
     flow.write_lot_flow_csv(blighted_lots, flow_results)
+    inside_count = sum(result['inside_flood_cluster'] for result in flow_results)
     uphill_count = sum(result['drains_to_flood_cluster'] for result in flow_results)
-    print(f'{uphill_count} blighted lots drain into a flood report cluster '
+    print(f'Bioretention suggested for {inside_count + uphill_count} blighted lots: '
+          f'{inside_count} inside a flood report cluster, {uphill_count} draining into one '
           f'within {MAX_FLOW_DISTANCE_M} m')
 
     jackson_coords = [32.2988, -90.1848]
@@ -118,7 +129,7 @@ def main():
     add_point_layer(m, 'Drainage Report', [
         (latitude, longitude, {'Address': row['Address'], 'Complaints': row['Total_Complaints']})
         for latitude, longitude, row in drainage_reports], '#1e3a8a')
-    add_uphill_lot_layers(m, blighted_lots, flow_results)
+    add_bioretention_layers(m, blighted_lots, flow_results)
     folium.LayerControl(collapsed=False).add_to(m)
     m.save(BASE_DIR / 'map.html')
 
