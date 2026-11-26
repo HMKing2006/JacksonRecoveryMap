@@ -43,17 +43,21 @@ STUDY_AREA_LATLON = (-90.34, 32.185, -90.095, 32.41)  # west, south, east, north
 PROJECTED_CRS = 'EPSG:26915'          # UTM zone 15N, units are meters
 DEM_CELL_M = 5                        # elevation grid resolution
 CLUSTER_CELL_M = 50                   # clustering grid resolution (multiple of DEM_CELL_M)
-CLUSTER_RADIUS_M = 250                # "nearby" distance used for clustering
-FLOOD_CLUSTER_MIN_COMPLAINTS = 8      # complaints within radius to count as a cluster
+CLUSTER_RADIUS_M = 250                # "nearby" distance for blighted lot clusters
 BLIGHT_CLUSTER_MIN_LOTS = 15          # blighted lots within radius to count as a cluster
+FLOOD_CLUSTER_DISTANCE_M = 100        # DBSCAN neighbor distance for flood report clusters
+FLOOD_CLUSTER_MIN_COMPLAINTS = 3      # complaints within that distance (own included)
+FLOOD_CLUSTER_OUTLINE_M = 50          # shading drawn around each clustered address
 MAX_FLOW_DISTANCE_M = 500             # how far downhill to trace from each lot
 ```
 
-**Chosen thresholds:** 8 complaints and 15 lots. Each picks out roughly the densest 5% of the areas with any reports or lots. One address has at most 6 complaints, so a threshold of 8 means a flood cluster always involves more than one address. At these values, 26% of complaints and 31% of blighted lots fall inside their clusters, covering about 9 km² and 8 km².
+**Blighted lot threshold:** 15 lots within 250 m, roughly the densest 5% of the areas with any blighted lots. 31% of blighted lots fall inside these clusters, covering about 8 km².
+
+**Flood report clusters (revised):** The first version used the same area count as blighted lots, with 8+ complaints within 250 m. It missed tight groups: 87 groups of 3+ complaints within 100 m of each other got no shading. Its outlines were also coarse blobs extending up to 250 m past the reports. Flood report clusters now use DBSCAN, described in step 3, which puts 546 addresses (41% of complaints) into 187 clusters covering about 2.8 km². A single address with 3+ complaints can form a cluster by itself; this is intended.
 
 The study area is converted to UTM meters once, rounded outward to whole 50 m. All grids then share one origin, so a 50 m cluster cell lines up exactly with a 10 × 10 block of 5 m elevation cells.
 
-Absolute counts were chosen over percentiles because they are easy to explain to city staff: "8 or more complaints within 250 m".
+Absolute counts were chosen over percentiles because they are easy to explain to city staff: "3 or more complaints within 100 m of each other".
 
 ### 2. Load points once (small refactor of `map.py`)
 
@@ -66,7 +70,14 @@ Drop points outside `STUDY_AREA_LATLON` during loading, which also removes the m
 
 ### 3. Clusters (`clusters.py`)
 
-One method, used for both overlays:
+**Flood report clusters: DBSCAN neighbor chains** (`point_clusters`, `outline_clusters`, `outlines_to_mask`, `outlines_to_geojson`)
+
+1. **Find cores.** An address is a core when the complaints within 100 m, its own included, add up to 3 or more. This uses scikit-learn's `DBSCAN` with `Total_Complaints` as the sample weight.
+2. **Chain.** Cores within 100 m of each other join one cluster, and any address within 100 m of a core joins it too.
+3. **Outline.** Buffer each clustered address by 50 m and merge the circles with shapely. The tooltip shows the cluster's total complaints and number of addresses.
+4. **Mask for flow tracing.** Rasterize the outlines onto the 5 m elevation grid.
+
+**Blighted lot clusters: area count** (`density_grid`, `cluster_mask`, `mask_to_geojson`)
 
 1. **Project** points from lat/long to UTM meters with `pyproj`.
 2. **Count** points per 50 m cell. Complaints are weighted by `Total_Complaints`; blighted lots count as 1.
@@ -82,7 +93,7 @@ def cluster_mask(density, min_count) -> numpy.ndarray   # bool
 def mask_to_geojson(mask) -> dict
 ```
 
-The flood cluster mask from step 4 is reused directly as the flood target in flow tracing.
+The flood report cluster mask on the 5 m grid is the target for flow tracing.
 
 ### 4. Elevation download (`elevation.py`)
 
@@ -142,7 +153,7 @@ Each layer is a separate entry in the layer control so they can be toggled:
 
 | Layer                         | Look                                                                                        |
 | ----------------------------- | ------------------------------------------------------------------------------------------- |
-| Flood report clusters         | Blue shaded polygons; tooltip shows the peak complaint count                                |
+| Flood report clusters         | Blue outlines 50 m around clustered addresses; tooltip shows complaints and addresses       |
 | Blighted lot clusters         | Orange shaded polygons; tooltip shows the peak lot count                                    |
 | Lots uphill of flood clusters | Green markers for `drains_to_flood_cluster` lots; popup shows distance and elevation drop |
 | Flow paths (off by default)   | Thin blue polylines from each green lot to where it enters the cluster                      |
@@ -175,11 +186,13 @@ Each phase ends with something visible on the map, so problems are caught early.
 
 1. **Which lots count?** All 3,210 lots in the blight spreadsheet. Their markers are labeled "Blighted Lot", not "Vacant Lot", because the list includes board-ups, vehicles, and fire cases.
 2. **Which complaint types count?** All of them.
-3. **Thresholds.** 8 complaints and 15 blighted lots within 250 m (see step 1).
+3. **Thresholds.** 15 blighted lots within 250 m; flood report clusters use 3+ complaints within 100 m (see step 1).
 
 ## Results and reality check
 
-**Results:** 248 blighted lots sit inside a flood report cluster, and **299 drain into one within 500 m**. Those 299 are the green markers on the map. Their median path is 184 m with a 3.7 m drop. 2,534 lots reach 500 m without meeting a cluster, and 129 traces stop early at a sink or unresolved flat.
+**Results (DBSCAN flood report clusters):** 100 blighted lots sit inside a flood report cluster, and **478 drain into one within 500 m**. Those 478 are the green markers on the map. Their median path is 222 m with a 4.3 m drop. 2,494 lots reach 500 m without meeting a cluster, and 138 traces stop early at a sink or unresolved flat. Under the first area-count clusters, 299 lots were green; 112 lots are green under both methods. The green lots split across central-west (168), south (148), north (146), and central-east Jackson (16).
+
+The figures below on where clusters fall, fake ponds, and the hand-checked lots come from the first version with area-count flood clusters. The elevation and flow checks don't depend on the clusters.
 
 **Where clusters fall:** Blighted lot clusters are in west and south Jackson. Flood report clusters are spread across north and northeast Jackson, with a large one around UMMC and Belhaven along Eubanks and Town Creek. The green lots split mainly between north Jackson (119, above Northside Dr / Hawkins Field) and south Jackson (111, below I-20), with 61 in central-west Jackson and 8 in central-east Jackson. North Jackson has fewer blighted lots, but 13% of them drain into a flood report cluster, compared with 5% in central-west Jackson. The north-heavy pattern of complaints may partly reflect who calls 311.
 
@@ -187,7 +200,7 @@ Each phase ends with something visible on the map, so problems are caught early.
 
 **Flow follows real creeks:** High-accumulation flow lines (>25 ha draining through) line up with mapped Town, Lynch, Eubanks, Hanging Moss, Purple, Big, and Trahon Creeks on the USGS topo map.
 
-**Fake ponds:** Filling raised 5.6% of the area by more than 1 m. The biggest fills are the Pearl River floodplain behind levees and highway embankments (mostly in Rankin County), Lake Hico (a real lake), and the square ponds near Richland Creek (they look like real treatment ponds). 271 lot traces (8%) pass through a filled patch over 1 ha. Only 8 of the 299 flagged lots do, so filling barely affects the positive results. Its likelier effect is missed matches, where a pond reroutes a trace away from a cluster. Swapping in WhiteboxTools' least-cost breaching would address this if it matters.
+**Fake ponds:** Filling raised 5.6% of the area by more than 1 m. The biggest fills are the Pearl River floodplain behind levees and highway embankments (mostly in Rankin County), Lake Hico (a real lake), and the square ponds near Richland Creek (they look like real treatment ponds). 271 lot traces (8%) pass through a filled patch over 1 ha. Only 8 of the 299 flagged lots do (16 of 478 with DBSCAN clusters), so filling barely affects the positive results. Its likelier effect is missed matches, where a pond reroutes a trace away from a cluster. Swapping in WhiteboxTools' least-cost breaching would address this if it matters.
 
 **Hand-checked lots:** Five flagged lots at different distances, drawn over the USGS topo map:
 
