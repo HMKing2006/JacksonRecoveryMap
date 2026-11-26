@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+
+# macOS
+.DS_Store
+
+# Generated outputs (rebuild with `python map.py`)
+map.html
+data/dem_tiles/
+data/*.tif
