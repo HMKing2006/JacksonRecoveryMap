@@ -5,10 +5,8 @@
 STUDY_AREA_LATLON = (-90.34, 32.185, -90.095, 32.41)  # west, south, east, north
 PROJECTED_CRS = 'EPSG:26915'  # UTM zone 15N, measured in meters
 
-# Grid resolutions in meters. CLUSTER_CELL_M must be a multiple of DEM_CELL_M
-# so each cluster cell covers a whole block of elevation cells.
+# Elevation grid resolution in meters.
 DEM_CELL_M = 5
-CLUSTER_CELL_M = 50
 
 # Clusters of drainage complaints and of blighted lots use the same rule: a point
 # starts or extends a cluster when at least CLUSTER_MIN_COUNT complaints or lots,

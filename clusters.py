@@ -24,10 +24,8 @@ def find_clusters(points, weights=None):
     points: list of (latitude, longitude) pairs.
     weights: optional number per point, such as complaints at an address; 1 each by default.
     """
-    latitudes, longitudes = zip(*points)
-    xs, ys = study_area.TO_METERS.transform(longitudes, latitudes)
     labels = DBSCAN(eps=CLUSTER_DISTANCE_M, min_samples=CLUSTER_MIN_COUNT).fit(
-        np.column_stack([xs, ys]), sample_weight=weights).labels_
+        study_area.latlon_to_meters(points), sample_weight=weights).labels_
     return [np.flatnonzero(labels == label).tolist() for label in range(labels.max() + 1)]
 
 
@@ -36,18 +34,16 @@ def outline_clusters(points, clusters):
 
     Returns shapely geometries in projected meters, one per cluster.
     """
-    outlines = []
-    for cluster in clusters:
-        latitudes, longitudes = zip(*[points[index] for index in cluster])
-        xs, ys = study_area.TO_METERS.transform(longitudes, latitudes)
-        outlines.append(shapely.union_all(shapely.buffer(shapely.points(xs, ys), CLUSTER_OUTLINE_M)))
-    return outlines
+    return [shapely.union_all(shapely.buffer(
+                shapely.points(study_area.latlon_to_meters([points[index] for index in cluster])),
+                CLUSTER_OUTLINE_M))
+            for cluster in clusters]
 
 
-def outlines_to_mask(outlines, cell_m):
-    """True for every grid cell whose center falls inside an outline."""
-    return rasterize(outlines, out_shape=study_area.grid_shape(cell_m),
-                     transform=study_area.grid_transform(cell_m), dtype='uint8').astype(bool)
+def outlines_to_mask(outlines):
+    """True for every study area grid cell whose center falls inside an outline."""
+    return rasterize(outlines, out_shape=study_area.GRID_SHAPE,
+                     transform=study_area.GRID_TRANSFORM, dtype='uint8').astype(bool)
 
 
 def outlines_to_geojson(outlines, properties):

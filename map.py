@@ -6,7 +6,7 @@ import folium
 import clusters
 import flow
 from points import load_points
-from settings import DEM_CELL_M, MAX_FLOW_DISTANCE_M
+from settings import MAX_FLOW_DISTANCE_M
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -93,7 +93,7 @@ def main():
     blight_clusters = clusters.find_clusters(lot_locations)
     blight_outlines = clusters.outline_clusters(lot_locations, blight_clusters)
 
-    flood_mask = clusters.outlines_to_mask(flood_outlines, DEM_CELL_M)
+    flood_mask = clusters.outlines_to_mask(flood_outlines)
     flow_results = flow.trace_lots(blighted_lots, flood_mask)
     flow.write_lot_flow_csv(blighted_lots, flow_results)
     uphill_count = sum(result['drains_to_flood_cluster'] for result in flow_results)

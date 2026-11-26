@@ -55,7 +55,7 @@ def write_dem(elevations):
     rows, columns = elevations.shape
     with rasterio.open(DEM_PATH, 'w', driver='GTiff', height=rows, width=columns, count=1,
                        dtype='float32', crs=PROJECTED_CRS,
-                       transform=study_area.grid_transform(DEM_CELL_M)) as dem:
+                       transform=study_area.GRID_TRANSFORM) as dem:
         dem.write(elevations.astype('float32'), 1)
 
 
@@ -64,7 +64,7 @@ def download_dem():
     if DEM_PATH.exists():
         return DEM_PATH
     TILE_DIR.mkdir(exist_ok=True)
-    rows, columns = study_area.grid_shape(DEM_CELL_M)
+    rows, columns = study_area.GRID_SHAPE
     row_edges = np.linspace(0, rows, TILES_PER_SIDE + 1).round().astype(int)
     column_edges = np.linspace(0, columns, TILES_PER_SIDE + 1).round().astype(int)
 

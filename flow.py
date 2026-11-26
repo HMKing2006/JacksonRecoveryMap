@@ -41,7 +41,7 @@ def compute_flow_directions():
     rows, columns = flow_direction.shape
     with rasterio.open(FLOW_DIRECTION_PATH, 'w', driver='GTiff', height=rows, width=columns,
                        count=1, dtype='int16', crs=PROJECTED_CRS,
-                       transform=study_area.grid_transform(DEM_CELL_M)) as saved:
+                       transform=study_area.GRID_TRANSFORM) as saved:
         saved.write(flow_direction, 1)
     return flow_direction
 
@@ -70,16 +70,13 @@ def trace_downhill(flow_direction, row, column, max_distance_m):
         yield row, column, distance_m
 
 
-def trace_lot(latitude, longitude, flow_direction, elevations, flood_clusters):
+def trace_lot(latitude, longitude, flow_direction, elevations, flood_mask):
     """Describe where water from one lot goes relative to the flood clusters.
 
-    flood_clusters is a True/False grid the same shape as the elevation grid.
+    flood_mask is a True/False grid the same shape as the elevation grid.
     """
-    def in_flood_cluster(row, column):
-        return bool(flood_clusters[row, column])
-
-    row, column = study_area.latlon_to_cell(latitude, longitude, DEM_CELL_M)
-    result = {'inside_flood_cluster': in_flood_cluster(row, column),
+    row, column = study_area.latlon_to_cell(latitude, longitude)
+    result = {'inside_flood_cluster': bool(flood_mask[row, column]),
               'drains_to_flood_cluster': False, 'flow_distance_m': None,
               'elevation_drop_m': None, 'path': [(row, column)]}
     if result['inside_flood_cluster']:
@@ -88,7 +85,7 @@ def trace_lot(latitude, longitude, flow_direction, elevations, flood_clusters):
     for path_row, path_column, distance_m in trace_downhill(
             flow_direction, row, column, MAX_FLOW_DISTANCE_M):
         result['path'].append((path_row, path_column))
-        if in_flood_cluster(path_row, path_column):
+        if flood_mask[path_row, path_column]:
             result['drains_to_flood_cluster'] = True
             result['flow_distance_m'] = round(distance_m)
             result['elevation_drop_m'] = round(
@@ -97,14 +94,14 @@ def trace_lot(latitude, longitude, flow_direction, elevations, flood_clusters):
     return result
 
 
-def trace_lots(lots, flood_clusters):
+def trace_lots(lots, flood_mask):
     """Trace every lot and return one result per lot, in the same order.
 
     lots: list of (latitude, longitude, row) from points.load_points.
     """
     flow_direction = compute_flow_directions()
     elevations = read_elevations()
-    return [trace_lot(latitude, longitude, flow_direction, elevations, flood_clusters)
+    return [trace_lot(latitude, longitude, flow_direction, elevations, flood_mask)
             for latitude, longitude, _ in lots]
 
 

@@ -1,29 +1,28 @@
-"""The study area as a grid in meters, shared by the clustering and elevation steps.
-
-Every grid starts at the same northwest corner, so a cell in a coarse grid lines up
-exactly with a block of cells in a finer one. Row 0 is the northern edge.
-"""
+"""The study area as a grid of DEM_CELL_M cells in UTM meters. Row 0 is the northern edge."""
 import math
 
+import numpy as np
 from pyproj import Transformer
 from rasterio.transform import from_origin
 
-from settings import CLUSTER_CELL_M, PROJECTED_CRS, STUDY_AREA_LATLON
+from settings import DEM_CELL_M, PROJECTED_CRS, STUDY_AREA_LATLON
 
 TO_METERS = Transformer.from_crs('EPSG:4326', PROJECTED_CRS, always_xy=True)
 TO_LATLON = Transformer.from_crs(PROJECTED_CRS, 'EPSG:4326', always_xy=True)
 
 
 def _bounds_in_meters():
-    """Project the lat/long study area and round it outward to whole cluster cells."""
+    """Project the lat/long study area and round it outward to whole grid cells."""
     west, south, east, north = STUDY_AREA_LATLON
     xs, ys = TO_METERS.transform([west, east, west, east], [south, south, north, north])
-    step = CLUSTER_CELL_M
+    step = DEM_CELL_M
     return (math.floor(min(xs) / step) * step, math.floor(min(ys) / step) * step,
             math.ceil(max(xs) / step) * step, math.ceil(max(ys) / step) * step)
 
 
 LEFT, BOTTOM, RIGHT, TOP = _bounds_in_meters()
+GRID_SHAPE = (round((TOP - BOTTOM) / DEM_CELL_M), round((RIGHT - LEFT) / DEM_CELL_M))  # rows, columns
+GRID_TRANSFORM = from_origin(LEFT, TOP, DEM_CELL_M, DEM_CELL_M)  # (column, row) -> meters, for rasterio
 
 
 def contains(latitude, longitude):
@@ -32,17 +31,13 @@ def contains(latitude, longitude):
     return west <= longitude <= east and south <= latitude <= north
 
 
-def grid_shape(cell_m):
-    """(rows, columns) of a grid covering the study area."""
-    return round((TOP - BOTTOM) / cell_m), round((RIGHT - LEFT) / cell_m)
+def latlon_to_meters(points):
+    """Project a list of (latitude, longitude) pairs to an array of (x, y) meters."""
+    latitudes, longitudes = zip(*points)
+    return np.column_stack(TO_METERS.transform(longitudes, latitudes))
 
 
-def grid_transform(cell_m):
-    """Affine transform from (column, row) to meters, for rasterio."""
-    return from_origin(LEFT, TOP, cell_m, cell_m)
-
-
-def latlon_to_cell(latitude, longitude, cell_m):
+def latlon_to_cell(latitude, longitude):
     """Return the (row, column) of the grid cell containing a lat/long point."""
     x, y = TO_METERS.transform(longitude, latitude)
-    return int((TOP - y) // cell_m), int((x - LEFT) // cell_m)
+    return int((TOP - y) // DEM_CELL_M), int((x - LEFT) // DEM_CELL_M)
