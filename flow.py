@@ -14,7 +14,7 @@ from pysheds.grid import Grid
 
 import study_area
 from elevation import DEM_PATH, download_dem
-from settings import CLUSTER_CELL_M, DEM_CELL_M, MAX_FLOW_DISTANCE_M, PROJECTED_CRS
+from settings import DEM_CELL_M, MAX_FLOW_DISTANCE_M, PROJECTED_CRS
 
 DATA_DIR = Path(__file__).resolve().parent / 'data'
 FLOW_DIRECTION_PATH = DATA_DIR / f'jackson_flow_direction_{DEM_CELL_M}m.tif'
@@ -73,12 +73,10 @@ def trace_downhill(flow_direction, row, column, max_distance_m):
 def trace_lot(latitude, longitude, flow_direction, elevations, flood_clusters):
     """Describe where water from one lot goes relative to the flood clusters.
 
-    flood_clusters is a True/False grid with CLUSTER_CELL_M cells.
+    flood_clusters is a True/False grid the same shape as the elevation grid.
     """
-    scale = CLUSTER_CELL_M // DEM_CELL_M
-
     def in_flood_cluster(row, column):
-        return bool(flood_clusters[row // scale, column // scale])
+        return bool(flood_clusters[row, column])
 
     row, column = study_area.latlon_to_cell(latitude, longitude, DEM_CELL_M)
     result = {'inside_flood_cluster': in_flood_cluster(row, column),

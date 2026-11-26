@@ -10,14 +10,19 @@ PROJECTED_CRS = 'EPSG:26915'  # UTM zone 15N, measured in meters
 DEM_CELL_M = 5
 CLUSTER_CELL_M = 50
 
-# A cluster is any spot with at least this many reports or lots within the radius.
-# Both thresholds pick out roughly the densest 5% of the areas that have any
-# reports or lots. One address has at most 6 complaints, so 8 means a flood
-# cluster always involves more than one address. At these values, 26% of
-# complaints and 31% of blighted lots sit inside their clusters.
+# Blighted lot clusters: any spot with at least this many lots within the radius.
+# 15 picks out roughly the densest 5% of the areas that have any blighted lots;
+# 31% of blighted lots sit inside these clusters.
 CLUSTER_RADIUS_M = 250
-FLOOD_CLUSTER_MIN_COMPLAINTS = 8
 BLIGHT_CLUSTER_MIN_LOTS = 15
+
+# Flood report clusters: an address starts or extends a cluster when it has at least
+# FLOOD_CLUSTER_MIN_COMPLAINTS complaints (its own included) within
+# FLOOD_CLUSTER_DISTANCE_M. Each clustered address is shaded out to
+# FLOOD_CLUSTER_OUTLINE_M, and that shading is what flow tracing aims for.
+FLOOD_CLUSTER_DISTANCE_M = 100
+FLOOD_CLUSTER_MIN_COMPLAINTS = 3
+FLOOD_CLUSTER_OUTLINE_M = 50
 
 # "Shortly uphill": how far along the downhill flow path to look for a flood cluster.
 MAX_FLOW_DISTANCE_M = 500

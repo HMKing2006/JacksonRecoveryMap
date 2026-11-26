@@ -6,8 +6,9 @@ import folium
 import clusters
 import flow
 from points import load_points
-from settings import (BLIGHT_CLUSTER_MIN_LOTS, CLUSTER_RADIUS_M, FLOOD_CLUSTER_MIN_COMPLAINTS,
-                      MAX_FLOW_DISTANCE_M)
+from settings import (BLIGHT_CLUSTER_MIN_LOTS, CLUSTER_RADIUS_M, DEM_CELL_M,
+                      FLOOD_CLUSTER_DISTANCE_M, FLOOD_CLUSTER_MIN_COMPLAINTS,
+                      FLOOD_CLUSTER_OUTLINE_M, MAX_FLOW_DISTANCE_M)
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -42,14 +43,18 @@ def add_point_layer(map_object, label, points, color, radius=4):
     ).add_to(map_object)
 
 
-def add_cluster_layer(map_object, geojson, label, color, peak_description):
-    """Add a layer of shaded cluster polygons with a tooltip showing each cluster's peak."""
+def add_cluster_layer(map_object, geojson, label, color, tooltip_fields):
+    """Add a layer of shaded cluster polygons.
+
+    tooltip_fields maps each GeoJSON property to show on hover to its display name.
+    """
     folium.GeoJson(
         geojson,
         name=label,
         style_function=lambda feature: {'color': color, 'weight': 1,
                                         'fillColor': color, 'fillOpacity': 0.35},
-        tooltip=folium.GeoJsonTooltip(fields=['peak'], aliases=[peak_description]),
+        tooltip=folium.GeoJsonTooltip(fields=list(tooltip_fields),
+                                      aliases=list(tooltip_fields.values())),
     ).add_to(map_object)
 
 
@@ -81,10 +86,16 @@ def main():
     blighted_lots = load_points(**BLIGHT_SOURCE)
     drainage_reports = load_points(**DRAINAGE_SOURCE)
 
-    complaint_density = clusters.density_grid(
-        [(latitude, longitude) for latitude, longitude, _ in drainage_reports],
-        [int(row['Total_Complaints'] or 1) for _, _, row in drainage_reports])
-    flood_clusters = clusters.cluster_mask(complaint_density, FLOOD_CLUSTER_MIN_COMPLAINTS)
+    complaint_points = [(latitude, longitude) for latitude, longitude, _ in drainage_reports]
+    complaint_counts = [int(row['Total_Complaints'] or 1) for _, _, row in drainage_reports]
+    flood_groups = clusters.point_clusters(complaint_points, complaint_counts,
+                                           FLOOD_CLUSTER_DISTANCE_M, FLOOD_CLUSTER_MIN_COMPLAINTS)
+    flood_outlines = clusters.outline_clusters(complaint_points, flood_groups,
+                                               FLOOD_CLUSTER_OUTLINE_M)
+    flood_clusters = clusters.outlines_to_mask(flood_outlines, DEM_CELL_M)
+    flood_cluster_details = [{'complaints': sum(complaint_counts[index] for index in group),
+                              'addresses': len(group)} for group in flood_groups]
+
     blight_density = clusters.density_grid(
         [(latitude, longitude) for latitude, longitude, _ in blighted_lots])
     blight_clusters = clusters.cluster_mask(blight_density, BLIGHT_CLUSTER_MIN_LOTS)
@@ -98,12 +109,12 @@ def main():
     jackson_coords = [32.2988, -90.1848]
     m = folium.Map(location=jackson_coords, zoom_start=12, tiles=None, prefer_canvas=True)
     folium.TileLayer('OpenStreetMap', control=False).add_to(m)
-    add_cluster_layer(m, clusters.mask_to_geojson(flood_clusters, complaint_density),
+    add_cluster_layer(m, clusters.outlines_to_geojson(flood_outlines, flood_cluster_details),
                       'Flood Report Clusters', '#2563eb',
-                      f'Peak drainage complaints within {CLUSTER_RADIUS_M} m')
+                      {'complaints': 'Drainage complaints', 'addresses': 'Addresses'})
     add_cluster_layer(m, clusters.mask_to_geojson(blight_clusters, blight_density),
                       'Blighted Lot Clusters', '#ea580c',
-                      f'Peak blighted lots within {CLUSTER_RADIUS_M} m')
+                      {'peak': f'Peak blighted lots within {CLUSTER_RADIUS_M} m'})
     add_point_layer(m, 'Blighted Lot', [
         (latitude, longitude, {'Address': row['Address'], 'Parcel': row['Parcel']})
         for latitude, longitude, row in blighted_lots], '#6b7280')
