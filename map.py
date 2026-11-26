@@ -1,3 +1,4 @@
+"""Build map.html: drainage complaints, blighted lots, their clusters, and lots uphill of flood clusters."""
 from html import escape
 from pathlib import Path
 
