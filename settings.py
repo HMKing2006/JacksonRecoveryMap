@@ -11,7 +11,7 @@ DEM_CELL_M = 5
 # Clusters of drainage complaints and of blighted lots use the same rule: a point
 # starts or extends a cluster when at least CLUSTER_MIN_COUNT complaints or lots,
 # its own included, are within CLUSTER_DISTANCE_M. Each clustered point is shaded
-# out to CLUSTER_OUTLINE_M; flow tracing aims for the flood report shading.
+# out to CLUSTER_OUTLINE_M; flow tracing aims for the drainage report shading.
 CLUSTER_DISTANCE_M = 200
 CLUSTER_MIN_COUNT = 3
 CLUSTER_OUTLINE_M = 100

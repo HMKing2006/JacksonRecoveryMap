@@ -60,15 +60,15 @@ def add_cluster_layer(map_object, geojson, label, color, tooltip_fields):
 def bioretention_reason(result):
     """Explain why a lot is suggested for bioretention, or return None if it isn't."""
     if result['inside_flood_cluster']:
-        return 'Inside a flood report cluster'
+        return 'Inside a drainage report cluster'
     if result['drains_to_flood_cluster']:
-        return (f"Water flows {result['flow_distance_m']} m downhill into a flood report "
+        return (f"Water flows {result['flow_distance_m']} m downhill into a drainage report "
                 f"cluster, dropping {result['elevation_drop_m']} m")
     return None
 
 
 def add_bioretention_layers(map_object, lots, flow_results):
-    """Mark lots inside or uphill of a flood report cluster, and draw the uphill lots' flow paths."""
+    """Mark lots inside or uphill of a drainage report cluster, and draw the uphill lots' flow paths."""
     suggested = [(lot, result) for lot, result in zip(lots, flow_results)
                  if bioretention_reason(result)]
 
@@ -109,7 +109,7 @@ def main():
     inside_count = sum(result['inside_flood_cluster'] for result in flow_results)
     uphill_count = sum(result['drains_to_flood_cluster'] for result in flow_results)
     print(f'Bioretention suggested for {inside_count + uphill_count} blighted lots: '
-          f'{inside_count} inside a flood report cluster, {uphill_count} draining into one '
+          f'{inside_count} inside a drainage report cluster, {uphill_count} draining into one '
           f'within {MAX_FLOW_DISTANCE_M} m')
 
     jackson_coords = [32.2988, -90.1848]
@@ -118,7 +118,7 @@ def main():
     flood_details = [{'complaints': sum(complaint_counts[index] for index in cluster),
                       'addresses': len(cluster)} for cluster in flood_clusters]
     add_cluster_layer(m, clusters.outlines_to_geojson(flood_outlines, flood_details),
-                      'Flood Report Clusters', '#2563eb',
+                      'Drainage Report Clusters', '#2563eb',
                       {'complaints': 'Drainage complaints', 'addresses': 'Addresses'})
     blight_details = [{'lots': len(cluster)} for cluster in blight_clusters]
     add_cluster_layer(m, clusters.outlines_to_geojson(blight_outlines, blight_details),
