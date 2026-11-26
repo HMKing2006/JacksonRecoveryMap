@@ -24,7 +24,7 @@ FEMA flood zones are not included yet. Flood risk areas are defined only by comp
 | How far counts as "shortly uphill" | **500 m** of flow path                                                                   |
 | What counts as a flood risk area   | **Clusters of drainage 311 complaints**, all complaint types (FEMA added later)          |
 | Which lots are analyzed            | **All 3,210 lots** in the blight spreadsheet, labeled "Blighted Lot" on the map          |
-| Cluster rule (both overlays)       | **DBSCAN: 3+ complaints or lots within 100 m**, shaded 100 m around each clustered point |
+| Cluster rule (both overlays)       | **DBSCAN: 3+ complaints or lots within 150 m**, shaded 100 m around each clustered point |
 
 ## Data
 
@@ -50,7 +50,7 @@ FEMA flood zones are not included yet. Flood risk areas are defined only by comp
 STUDY_AREA_LATLON = (-90.34, 32.185, -90.095, 32.41)  # west, south, east, north
 PROJECTED_CRS = 'EPSG:26915'  # UTM zone 15N, measured in meters
 DEM_CELL_M = 5                # elevation grid resolution
-CLUSTER_DISTANCE_M = 100      # DBSCAN neighbor distance
+CLUSTER_DISTANCE_M = 150      # DBSCAN neighbor distance
 CLUSTER_MIN_COUNT = 3         # complaints or lots within that distance, own included
 CLUSTER_OUTLINE_M = 100       # shading drawn around each clustered point
 MAX_FLOW_DISTANCE_M = 500     # how far downhill to trace from each lot
@@ -60,10 +60,10 @@ If `STUDY_AREA_LATLON` or `DEM_CELL_M` changes, delete `data/dem_tiles/`, `data/
 
 ### Clusters (`clusters.py`)
 
-Both overlays use the same rule, which is easy to explain to city staff: "3 or more complaints (or blighted lots) within 100 m of each other".
+Both overlays use the same rule, which is easy to explain to city staff: "3 or more complaints (or blighted lots) within 150 m of each other".
 
-1. **Find cores** (`find_clusters`). A point is a core when the complaints or lots within 100 m, its own included, add up to 3 or more. This uses scikit-learn's `DBSCAN`. Complaints are weighted by `Total_Complaints`; each lot counts as 1. A single address with 3+ complaints can form a cluster by itself, and this is intended.
-2. **Chain.** Cores within 100 m of each other join one cluster, and any point within 100 m of a core joins it too.
+1. **Find cores** (`find_clusters`). A point is a core when the complaints or lots within 150 m, its own included, add up to 3 or more. This uses scikit-learn's `DBSCAN`. Complaints are weighted by `Total_Complaints`; each lot counts as 1. A single address with 3+ complaints can form a cluster by itself, and this is intended.
+2. **Chain.** Cores within 150 m of each other join one cluster, and any point within 150 m of a core joins it too. The linking distance was first 100 m; it was raised so that neighboring clusters just over 100 m apart merge instead of overlapping as separate shapes.
 3. **Outline** (`outline_clusters`). Buffer each clustered point by 100 m and merge the circles with shapely, so each shape follows its points. The outline was first 50 m; it was widened because clusters looked too localized.
 4. **Map and mask.** `outlines_to_geojson` produces the shaded layers. `outlines_to_mask` rasterizes the flood report outlines onto the 5 m grid as the target for flow tracing.
 
@@ -114,14 +114,14 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 ## Results
 
 **Clusters:**
-- **Flood reports:** 187 clusters cover 546 addresses (41% of complaints) and about 8.6 km². A typical cluster is about 250 m across.
-- **Blighted lots:** 304 clusters cover 2,080 lots (65%) and about 24 km². Blighted lots are much denser than complaints, so the same rule groups most of them. The largest blight cluster chains 93 lots across about 1.2 km.
+- **Flood reports:** 233 clusters cover 906 addresses (61% of complaints) and about 16 km². A typical cluster is about 330 m across, and the largest has 21 addresses.
+- **Blighted lots:** 206 clusters cover 2,583 lots (80%) and about 32 km². Blighted lots are much denser than complaints, so the same rule groups most of them. A typical cluster is about 390 m across, and the largest chains 233 lots.
 
 **Flow tracing:**
-- 259 blighted lots sit inside a flood report cluster, and **544 drain into one within 500 m**. These are the green dots.
-- Their median path is 197 m with a 4.0 m drop.
-- 2,277 lots reach 500 m without meeting a cluster, and 130 traces stop early at a sink or unresolved flat.
-- The green lots split across south (184), north (175), central-west (173), and central-east Jackson (12).
+- 459 blighted lots sit inside a flood report cluster, and **773 drain into one within 500 m**. These are the green dots.
+- Their median path is 195 m with a 4.0 m drop.
+- 1,859 lots reach 500 m without meeting a cluster, and 119 traces stop early at a sink or unresolved flat.
+- The green lots split across south (269), central-west (255), north (231), and central-east Jackson (18).
 
 Complaints are concentrated in north and northeast Jackson, while blight is concentrated in west and south Jackson. The north-heavy complaint pattern may partly reflect who calls 311.
 
@@ -136,15 +136,15 @@ Complaints are concentrated in north and northeast Jackson, while blight is conc
 - Lake Hico, which is a real lake
 - the square ponds near Richland Creek, which look like real treatment ponds
 
-Only 3 of the 544 green lots' paths cross a filled patch over 1 ha, so filling barely affects the positive results. Its likelier effect is missed matches, where a pond reroutes a trace away from a cluster. Swapping in WhiteboxTools' least-cost breaching for the filling step would address this if it matters.
+Only 7 of the 773 green lots' paths cross a filled patch over 1 ha, so filling barely affects the positive results. Its likelier effect is missed matches, where a pond reroutes a trace away from a cluster. Swapping in WhiteboxTools' least-cost breaching for the filling step would address this if it matters.
 
-**Cluster masks:** All 546 clustered complaint addresses fall inside the flood report shading. With the 100 m outline, 1 of the 1,048 unclustered addresses also falls inside because it sits next to a cluster.
+**Cluster masks:** All 906 clustered complaint addresses fall inside the flood report shading, and none of the 688 unclustered addresses do.
 
-**Hand-checked lots:** Five paths were drawn over the USGS topo map. Each runs down a street or along a mapped creek into its cluster, and each ends lower than it starts. This check was done against the first version's flood clusters (see below). The flow directions are unchanged since then. Under the current clusters, only 3706 Skyline Dr is still green. 4624 Hanging Moss Rd now sits inside a cluster, and 3938 Oakhill Dr, 840 Myrtlewood Dr, and 1345 Winnrose St are not flagged.
+**Hand-checked lots:** Five paths were drawn over the USGS topo map. Each runs down a street or along a mapped creek into its cluster, and each ends lower than it starts. This check was done against the first version's flood clusters (see below). The flow directions are unchanged since then. Under the current clusters, 3706 Skyline Dr and 1345 Winnrose St are green. 4624 Hanging Moss Rd and 840 Myrtlewood Dr now sit inside a cluster, and 3938 Oakhill Dr is not flagged.
 
 ## Changes from the first version
 
-- **Clusters:** Both overlays first counted points within 250 m on a 50 m grid. Flood report clusters needed 8+ complaints and blighted lot clusters needed 15+ lots. That method missed tight groups: 87 groups of 3+ complaints within 100 m of each other got no shading. Its outlines were also coarse blobs reaching up to 250 m past the points. Both overlays now use DBSCAN, first with a 50 m outline (478 green lots), then a 100 m outline (544). Under the first version, 299 lots were green.
+- **Clusters:** Both overlays first counted points within 250 m on a 50 m grid. Flood report clusters needed 8+ complaints and blighted lot clusters needed 15+ lots. That method missed tight groups: 87 groups of 3+ complaints within 100 m of each other got no shading. Its outlines were also coarse blobs reaching up to 250 m past the points. Both overlays now use DBSCAN. It started with 100 m linking and a 50 m outline (478 green lots), then a 100 m outline (544), then 150 m linking (773). Under the first version, 299 lots were green.
 - **Map points:** Points were originally folium pin markers. With 5,000+ pins the 7.8 MB page lagged, so they are now canvas dots (1.4 MB for that version of the map).
 - **Study area grid:** It used to round to the 50 m cluster grid. It now rounds to whole 5 m cells, which shifted the edges by up to 40 m. Every lot's result was unchanged.
 
