@@ -181,7 +181,7 @@ Each phase ends with something visible on the map, so problems are caught early.
 
 **Results:** 248 blighted lots sit inside a flood report cluster, and **299 drain into one within 500 m**. Those 299 are the green markers on the map. Their median path is 184 m with a 3.7 m drop. 2,534 lots reach 500 m without meeting a cluster, and 129 traces stop early at a sink or unresolved flat.
 
-**Where clusters fall:** Blighted lot clusters are in west and south Jackson. Flood report clusters are spread across north and northeast Jackson, with a large one around UMMC and Belhaven along Eubanks and Town Creek. The two overlap mainly along Lynch Creek in west Jackson and in south Jackson, so most green lots are there. The north-heavy pattern of complaints may partly reflect who calls 311.
+**Where clusters fall:** Blighted lot clusters are in west and south Jackson. Flood report clusters are spread across north and northeast Jackson, with a large one around UMMC and Belhaven along Eubanks and Town Creek. The green lots split mainly between north Jackson (119, above Northside Dr / Hawkins Field) and south Jackson (111, below I-20), with 61 in central-west Jackson and 8 in central-east Jackson. North Jackson has fewer blighted lots, but 13% of them drain into a flood report cluster, compared with 5% in central-west Jackson. The north-heavy pattern of complaints may partly reflect who calls 311.
 
 **Elevation grid:** 5,120 × 4,750 cells, 63.8–149.3 m, with no missing cells. Elevation changes across tile edges are no larger than anywhere else, so there are no seams. Two spot checks (224 Alabama Ave, 96.9 m; a Woodrow Wilson Ave lot, 105.6 m) match the USGS point service exactly.
 
