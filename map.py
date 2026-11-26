@@ -17,7 +17,7 @@ BLIGHT_SOURCE = {'filename': 'jackson-blight-all-wards-all.csv', 'address_column
 DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address'}
 
 
-def add_point_layer(map_object, label, points, color, radius=4):
+def add_point_layer(map_object, label, points, color):
     """Add a layer of colored dots. Each popup lists the point's details.
 
     points: list of (latitude, longitude, details), where details is a dict such as
@@ -34,7 +34,7 @@ def add_point_layer(map_object, label, points, color, radius=4):
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': features},
         name=label,
-        marker=folium.CircleMarker(radius=radius, fill=True),
+        marker=folium.CircleMarker(radius=4, fill=True),
         style_function=lambda feature: {'color': 'white', 'weight': 1,
                                         'fillColor': color, 'fillOpacity': 0.9},
         tooltip=label,
@@ -77,7 +77,7 @@ def add_uphill_lot_layers(map_object, lots, flow_results):
         (latitude, longitude, {'Address': row['Address'], 'Parcel': row['Parcel'],
                                'Flow distance to flood cluster (m)': result['flow_distance_m'],
                                'Elevation drop (m)': result['elevation_drop_m']})
-        for (latitude, longitude, row), result in uphill], '#16a34a', radius=7)
+        for (latitude, longitude, row), result in uphill], '#16a34a')
 
 
 def main():
