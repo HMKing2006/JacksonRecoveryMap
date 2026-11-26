@@ -11,9 +11,13 @@ DEM_CELL_M = 5
 CLUSTER_CELL_M = 50
 
 # A cluster is any spot with at least this many reports or lots within the radius.
+# Both thresholds pick out roughly the densest 5% of the areas that have any
+# reports or lots. One address has at most 6 complaints, so 8 means a flood
+# cluster always involves more than one address. At these values, 26% of
+# complaints and 31% of blighted lots sit inside their clusters.
 CLUSTER_RADIUS_M = 250
-FLOOD_CLUSTER_MIN_COMPLAINTS = 5
-BLIGHT_CLUSTER_MIN_LOTS = 10
+FLOOD_CLUSTER_MIN_COMPLAINTS = 8
+BLIGHT_CLUSTER_MIN_LOTS = 15
 
 # "Shortly uphill": how far along the downhill flow path to look for a flood cluster.
 MAX_FLOW_DISTANCE_M = 500
