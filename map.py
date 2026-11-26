@@ -6,9 +6,7 @@ import folium
 import clusters
 import flow
 from points import load_points
-from settings import (BLIGHT_CLUSTER_MIN_LOTS, CLUSTER_RADIUS_M, DEM_CELL_M,
-                      FLOOD_CLUSTER_DISTANCE_M, FLOOD_CLUSTER_MIN_COMPLAINTS,
-                      FLOOD_CLUSTER_OUTLINE_M, MAX_FLOW_DISTANCE_M)
+from settings import DEM_CELL_M, MAX_FLOW_DISTANCE_M
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -86,21 +84,17 @@ def main():
     blighted_lots = load_points(**BLIGHT_SOURCE)
     drainage_reports = load_points(**DRAINAGE_SOURCE)
 
-    complaint_points = [(latitude, longitude) for latitude, longitude, _ in drainage_reports]
+    complaint_locations = [(latitude, longitude) for latitude, longitude, _ in drainage_reports]
     complaint_counts = [int(row['Total_Complaints'] or 1) for _, _, row in drainage_reports]
-    flood_groups = clusters.point_clusters(complaint_points, complaint_counts,
-                                           FLOOD_CLUSTER_DISTANCE_M, FLOOD_CLUSTER_MIN_COMPLAINTS)
-    flood_outlines = clusters.outline_clusters(complaint_points, flood_groups,
-                                               FLOOD_CLUSTER_OUTLINE_M)
-    flood_clusters = clusters.outlines_to_mask(flood_outlines, DEM_CELL_M)
-    flood_cluster_details = [{'complaints': sum(complaint_counts[index] for index in group),
-                              'addresses': len(group)} for group in flood_groups]
+    flood_clusters = clusters.find_clusters(complaint_locations, complaint_counts)
+    flood_outlines = clusters.outline_clusters(complaint_locations, flood_clusters)
 
-    blight_density = clusters.density_grid(
-        [(latitude, longitude) for latitude, longitude, _ in blighted_lots])
-    blight_clusters = clusters.cluster_mask(blight_density, BLIGHT_CLUSTER_MIN_LOTS)
+    lot_locations = [(latitude, longitude) for latitude, longitude, _ in blighted_lots]
+    blight_clusters = clusters.find_clusters(lot_locations)
+    blight_outlines = clusters.outline_clusters(lot_locations, blight_clusters)
 
-    flow_results = flow.trace_lots(blighted_lots, flood_clusters)
+    flood_mask = clusters.outlines_to_mask(flood_outlines, DEM_CELL_M)
+    flow_results = flow.trace_lots(blighted_lots, flood_mask)
     flow.write_lot_flow_csv(blighted_lots, flow_results)
     uphill_count = sum(result['drains_to_flood_cluster'] for result in flow_results)
     print(f'{uphill_count} blighted lots drain into a flood report cluster '
@@ -109,12 +103,14 @@ def main():
     jackson_coords = [32.2988, -90.1848]
     m = folium.Map(location=jackson_coords, zoom_start=12, tiles=None, prefer_canvas=True)
     folium.TileLayer('OpenStreetMap', control=False).add_to(m)
-    add_cluster_layer(m, clusters.outlines_to_geojson(flood_outlines, flood_cluster_details),
+    flood_details = [{'complaints': sum(complaint_counts[index] for index in cluster),
+                      'addresses': len(cluster)} for cluster in flood_clusters]
+    add_cluster_layer(m, clusters.outlines_to_geojson(flood_outlines, flood_details),
                       'Flood Report Clusters', '#2563eb',
                       {'complaints': 'Drainage complaints', 'addresses': 'Addresses'})
-    add_cluster_layer(m, clusters.mask_to_geojson(blight_clusters, blight_density),
-                      'Blighted Lot Clusters', '#ea580c',
-                      {'peak': f'Peak blighted lots within {CLUSTER_RADIUS_M} m'})
+    blight_details = [{'lots': len(cluster)} for cluster in blight_clusters]
+    add_cluster_layer(m, clusters.outlines_to_geojson(blight_outlines, blight_details),
+                      'Blighted Lot Clusters', '#ea580c', {'lots': 'Blighted lots'})
     add_point_layer(m, 'Blighted Lot', [
         (latitude, longitude, {'Address': row['Address'], 'Parcel': row['Parcel']})
         for latitude, longitude, row in blighted_lots], '#6b7280')
