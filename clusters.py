@@ -1,11 +1,18 @@
 """Find and outline clusters of points, such as drainage complaints or blighted lots.
 
-A cluster is any spot with at least a minimum number of points within
-CLUSTER_RADIUS_M. The work happens on a grid of CLUSTER_CELL_M cells.
+Two methods:
+
+- Area density (density_grid, cluster_mask, mask_to_geojson): a cluster is any spot
+  with at least a minimum number of points within CLUSTER_RADIUS_M, worked out on a
+  grid of CLUSTER_CELL_M cells. Good for broad patterns.
+- Neighbor chains (point_clusters, outline_clusters): DBSCAN links points that have
+  enough neighbors close by, so tight groups are found and outlines follow the points.
 """
 import numpy as np
-from rasterio.features import shapes
+import shapely
+from rasterio.features import rasterize, shapes
 from scipy import ndimage
+from sklearn.cluster import DBSCAN
 
 import study_area
 from settings import CLUSTER_CELL_M, CLUSTER_RADIUS_M
@@ -56,3 +63,52 @@ def mask_to_geojson(mask, density):
                          'geometry': {'type': 'Polygon', 'coordinates': rings},
                          'properties': {'peak': round(float(peak))}})
     return {'type': 'FeatureCollection', 'features': features}
+
+
+def point_clusters(points, weights, distance_m, min_count):
+    """Group points with DBSCAN and return each cluster as a list of point indexes.
+
+    A point is a cluster "core" when the weights of the points within distance_m,
+    including its own, add up to min_count. Cores within distance_m of each other
+    join the same cluster, along with any point within distance_m of a core.
+    Points that belong to no cluster are left out.
+
+    points: list of (latitude, longitude) pairs.
+    weights: one number per point, such as the number of complaints at an address.
+    """
+    latitudes, longitudes = zip(*points)
+    xs, ys = study_area.TO_METERS.transform(longitudes, latitudes)
+    labels = DBSCAN(eps=distance_m, min_samples=min_count).fit(
+        np.column_stack([xs, ys]), sample_weight=weights).labels_
+    return [np.flatnonzero(labels == label).tolist() for label in range(labels.max() + 1)]
+
+
+def outline_clusters(points, groups, outline_m):
+    """Outline each group of points as one shape: every point buffered by outline_m, merged.
+
+    Returns shapely geometries in projected meters, one per group.
+    """
+    outlines = []
+    for group in groups:
+        latitudes, longitudes = zip(*[points[index] for index in group])
+        xs, ys = study_area.TO_METERS.transform(longitudes, latitudes)
+        outlines.append(shapely.union_all(shapely.buffer(shapely.points(xs, ys), outline_m)))
+    return outlines
+
+
+def outlines_to_mask(outlines, cell_m):
+    """True for every grid cell whose center falls inside an outline."""
+    return rasterize(outlines, out_shape=study_area.grid_shape(cell_m),
+                     transform=study_area.grid_transform(cell_m), dtype='uint8').astype(bool)
+
+
+def outlines_to_geojson(outlines, properties):
+    """Convert outlines in meters to lat/long GeoJSON, with one properties dict per outline."""
+    def to_latlon(coordinates):
+        longitudes, latitudes = study_area.TO_LATLON.transform(coordinates[:, 0], coordinates[:, 1])
+        return np.column_stack([longitudes, latitudes])
+
+    return {'type': 'FeatureCollection', 'features': [
+        {'type': 'Feature', 'properties': feature_properties,
+         'geometry': shapely.geometry.mapping(shapely.transform(outline, to_latlon))}
+        for outline, feature_properties in zip(outlines, properties)]}
