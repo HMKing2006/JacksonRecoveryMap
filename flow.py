@@ -1,0 +1,131 @@
+"""Trace where surface water flows downhill from each lot.
+
+Uses the D8 method: water leaves each 5 m cell toward whichever of its eight
+neighbors is steepest downhill. Storm sewers are not modeled, so the paths show
+where water runs over the ground once pipes are full.
+"""
+import csv
+import math
+from pathlib import Path
+
+import numpy as np
+import rasterio
+from pysheds.grid import Grid
+
+import study_area
+from elevation import DEM_PATH, download_dem
+from settings import CLUSTER_CELL_M, DEM_CELL_M, MAX_FLOW_DISTANCE_M, PROJECTED_CRS
+
+DATA_DIR = Path(__file__).resolve().parent / 'data'
+FLOW_DIRECTION_PATH = DATA_DIR / f'jackson_flow_direction_{DEM_CELL_M}m.tif'
+LOT_FLOW_PATH = DATA_DIR / 'lot_flow.csv'
+
+# pysheds' default direction codes -> (row step, column step). Row 0 is north.
+STEPS = {64: (-1, 0), 128: (-1, 1), 1: (0, 1), 2: (1, 1),
+         4: (1, 0), 8: (1, -1), 16: (0, -1), 32: (-1, -1)}
+
+
+def compute_flow_directions():
+    """Return the direction water leaves every cell, computing and saving it if needed."""
+    if FLOW_DIRECTION_PATH.exists():
+        with rasterio.open(FLOW_DIRECTION_PATH) as saved:
+            return saved.read(1)
+
+    dem_path = str(download_dem())
+    grid = Grid.from_raster(dem_path)
+    dem = grid.read_raster(dem_path)
+    # Remove single-cell pits, fill larger low spots, then tilt flat areas so water can cross them.
+    conditioned = grid.resolve_flats(grid.fill_depressions(grid.fill_pits(dem)))
+    flow_direction = np.asarray(grid.flowdir(conditioned), dtype='int16')
+
+    rows, columns = flow_direction.shape
+    with rasterio.open(FLOW_DIRECTION_PATH, 'w', driver='GTiff', height=rows, width=columns,
+                       count=1, dtype='int16', crs=PROJECTED_CRS,
+                       transform=study_area.grid_transform(DEM_CELL_M)) as saved:
+        saved.write(flow_direction, 1)
+    return flow_direction
+
+
+def read_elevations():
+    """Return the raw elevation grid in meters."""
+    with rasterio.open(download_dem()) as dem:
+        return dem.read(1)
+
+
+def trace_downhill(flow_direction, row, column, max_distance_m):
+    """Yield (row, column, distance_m) for each cell water passes through after leaving (row, column).
+
+    Stops at a sink, at the edge of the grid, or once the path is longer than max_distance_m.
+    """
+    rows, columns = flow_direction.shape
+    distance_m = 0.0
+    while True:
+        step = STEPS.get(int(flow_direction[row, column]))
+        if step is None:
+            return
+        distance_m += math.hypot(*step) * DEM_CELL_M  # diagonal steps are longer
+        row, column = row + step[0], column + step[1]
+        if distance_m > max_distance_m or not (0 <= row < rows and 0 <= column < columns):
+            return
+        yield row, column, distance_m
+
+
+def trace_lot(latitude, longitude, flow_direction, elevations, flood_clusters):
+    """Describe where water from one lot goes relative to the flood clusters.
+
+    flood_clusters is a True/False grid with CLUSTER_CELL_M cells.
+    """
+    scale = CLUSTER_CELL_M // DEM_CELL_M
+
+    def in_flood_cluster(row, column):
+        return bool(flood_clusters[row // scale, column // scale])
+
+    row, column = study_area.latlon_to_cell(latitude, longitude, DEM_CELL_M)
+    result = {'inside_flood_cluster': in_flood_cluster(row, column),
+              'drains_to_flood_cluster': False, 'flow_distance_m': None,
+              'elevation_drop_m': None, 'path': [(row, column)]}
+    if result['inside_flood_cluster']:
+        return result
+
+    for path_row, path_column, distance_m in trace_downhill(
+            flow_direction, row, column, MAX_FLOW_DISTANCE_M):
+        result['path'].append((path_row, path_column))
+        if in_flood_cluster(path_row, path_column):
+            result['drains_to_flood_cluster'] = True
+            result['flow_distance_m'] = round(distance_m)
+            result['elevation_drop_m'] = round(
+                float(elevations[row, column] - elevations[path_row, path_column]), 1)
+            break
+    return result
+
+
+def trace_lots(lots, flood_clusters):
+    """Trace every lot and return one result per lot, in the same order.
+
+    lots: list of (latitude, longitude, row) from points.load_points.
+    """
+    flow_direction = compute_flow_directions()
+    elevations = read_elevations()
+    return [trace_lot(latitude, longitude, flow_direction, elevations, flood_clusters)
+            for latitude, longitude, _ in lots]
+
+
+def path_to_latlon(path):
+    """Convert a list of (row, column) cells to [latitude, longitude] pairs at cell centers."""
+    xs = [study_area.LEFT + (column + 0.5) * DEM_CELL_M for _, column in path]
+    ys = [study_area.TOP - (row + 0.5) * DEM_CELL_M for row, _ in path]
+    longitudes, latitudes = study_area.TO_LATLON.transform(xs, ys)
+    return [[latitude, longitude] for latitude, longitude in zip(latitudes, longitudes)]
+
+
+def write_lot_flow_csv(lots, results):
+    """Save one row per lot with its flow tracing result."""
+    columns = ['parcel', 'address', 'latitude', 'longitude', 'inside_flood_cluster',
+               'drains_to_flood_cluster', 'flow_distance_m', 'elevation_drop_m']
+    with LOT_FLOW_PATH.open('w', newline='') as output:
+        writer = csv.DictWriter(output, fieldnames=columns)
+        writer.writeheader()
+        for (latitude, longitude, row), result in zip(lots, results):
+            writer.writerow({'parcel': row['Parcel'], 'address': row['Address'],
+                             'latitude': latitude, 'longitude': longitude,
+                             **{key: result[key] for key in columns[4:]}})
