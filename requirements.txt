@@ -1,0 +1,5 @@
+folium==0.20.0
+numpy==2.0.2
+requests==2.32.5
+# pysheds also installs rasterio, pyproj, and scipy, which this project uses directly.
+pysheds==0.5
