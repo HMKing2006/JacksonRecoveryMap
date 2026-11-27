@@ -1,0 +1,65 @@
+"""Schools, parks, and community gardens from OpenStreetMap, cached as CSVs in data/.
+
+Each place type is downloaded once with an Overpass query and saved to
+data/osm_<type>.csv. Delete a file to download that type again.
+"""
+import csv
+
+import requests
+
+from points import DATA_DIR, load_points
+from settings import STUDY_AREA_LATLON
+
+# Public Overpass servers are often busy, so try each in turn.
+OVERPASS_URLS = ['https://overpass-api.de/api/interpreter',
+                 'https://overpass.kumi.systems/api/interpreter',
+                 'https://overpass.private.coffee/api/interpreter']
+
+# The OpenStreetMap tags that identify each place type.
+PLACE_TAGS = {
+    'schools': ['["amenity"="school"]'],
+    'parks': ['["leisure"="park"]'],
+    'gardens': ['["leisure"="garden"]["garden:type"="community"]', '["landuse"="allotments"]'],
+}
+
+
+def overpass_query(tag_filters):
+    """Overpass query for nodes, ways, and relations matching any filter, returning center points."""
+    west, south, east, north = STUDY_AREA_LATLON
+    bbox = f'({south},{west},{north},{east})'
+    selections = ''.join(f'nwr{tags}{bbox};' for tags in tag_filters)
+    return f'[out:json][timeout:120];({selections});out tags center;'
+
+
+def fetch_elements(query):
+    """Run an Overpass query, trying each server until one answers."""
+    for url in OVERPASS_URLS:
+        try:
+            response = requests.post(url, data={'data': query}, timeout=180,
+                                     headers={'User-Agent': 'jackson-land-reuse-map'})
+            response.raise_for_status()
+            return response.json()['elements']
+        except (requests.RequestException, ValueError) as error:
+            print(f'{url} failed: {error}')
+    raise RuntimeError('Every Overpass server failed. Try again later.')
+
+
+def download_places(place_type, cache_path):
+    """Save one place type's names and center points to a CSV."""
+    print(f'Downloading {place_type} from OpenStreetMap')
+    with cache_path.open('w', newline='', encoding='utf-8') as output:
+        writer = csv.writer(output)
+        writer.writerow(['name', 'latitude', 'longitude', 'osm_id'])
+        for element in fetch_elements(overpass_query(PLACE_TAGS[place_type])):
+            center = element.get('center', element)  # ways and relations have a center; nodes don't
+            writer.writerow([element.get('tags', {}).get('name', ''), center['lat'], center['lon'],
+                             f"{element['type']}/{element['id']}"])
+
+
+def load_places(place_type):
+    """Return (latitude, longitude, row) for each place of a type, downloading it if not cached."""
+    cache_path = DATA_DIR / f'osm_{place_type}.csv'
+    if not cache_path.exists():
+        download_places(place_type, cache_path)
+    return load_points(cache_path.name, encoding='utf-8',
+                       latitude_column='latitude', longitude_column='longitude')
