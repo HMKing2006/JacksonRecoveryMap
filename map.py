@@ -16,15 +16,27 @@ BLIGHT_SOURCE = {'filename': 'jackson-blight-all-wards-all.csv', 'encoding': 'ut
 DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address'}
 
 
-def add_point_layer(map_object, label, points, color):
-    """Add a layer of colored dots. Each popup lists the point's details.
+def dot(color):
+    """A small dot drawn on the map canvas; stays fast with thousands of points."""
+    return folium.CircleMarker(radius=4, color='white', weight=1,
+                               fill=True, fill_color=color, fill_opacity=0.9)
+
+
+def pin(color, icon):
+    """A pin with a Font Awesome icon; each is its own page element, so use for small layers."""
+    return folium.Marker(icon=folium.Icon(color=color, icon=icon, prefix='fa'))
+
+
+def add_point_layer(map_object, label, points, marker):
+    """Add a layer with one marker per point. Each popup lists the point's details.
 
     points: list of (latitude, longitude, details), where details is a dict such as
     {'Address': ..., 'Parcel': ...}. All points in a layer must share the same keys.
-
-    The dots are one GeoJSON layer drawn on a canvas, which stays fast with thousands of
-    points; separate folium.Marker pins each add their own page element and make the map lag.
+    marker: dot(...) or pin(...). Layers with no points are skipped.
     """
+    if not points:
+        print(f'{label}: no points, layer skipped')
+        return
     features = [{'type': 'Feature',
                  'geometry': {'type': 'Point',
                               'coordinates': [round(longitude, 6), round(latitude, 6)]},
@@ -33,9 +45,7 @@ def add_point_layer(map_object, label, points, color):
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': features},
         name=label,
-        marker=folium.CircleMarker(radius=4, fill=True),
-        style_function=lambda feature: {'color': 'white', 'weight': 1,
-                                        'fillColor': color, 'fillOpacity': 0.9},
+        marker=marker,
         tooltip=label,
         popup=folium.GeoJsonPopup(fields=list(points[0][2])),
     ).add_to(map_object)
@@ -85,7 +95,7 @@ def add_bioretention_layers(map_object, lots, flow_results):
     add_point_layer(map_object, 'Bioretention Suggested', [
         (latitude, longitude, {'Address': row['Address'], 'Parcel': row['Parcel'],
                                'Reason': bioretention_reason(result)})
-        for (latitude, longitude, row), result in suggested], '#00e676')
+        for (latitude, longitude, row), result in suggested], dot('#00e676'))
 
 
 def main():
@@ -124,10 +134,10 @@ def main():
                       'Blighted Lot Clusters', '#ea580c', {'lots': 'Blighted lots'})
     add_point_layer(m, 'Blighted Lot', [
         (latitude, longitude, {'Address': row['Address'], 'Parcel': row['Parcel']})
-        for latitude, longitude, row in blighted_lots], '#6b7280')
+        for latitude, longitude, row in blighted_lots], dot('#6b7280'))
     add_point_layer(m, 'Drainage Report', [
         (latitude, longitude, {'Address': row['Address'], 'Complaints': row['Total_Complaints']})
-        for latitude, longitude, row in drainage_reports], '#1e3a8a')
+        for latitude, longitude, row in drainage_reports], dot('#1e3a8a'))
     add_bioretention_layers(m, blighted_lots, flow_results)
     folium.LayerControl(collapsed=False).add_to(m)
     m.save(BASE_DIR / 'map.html')
