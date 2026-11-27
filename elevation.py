@@ -84,6 +84,3 @@ def download_dem():
     write_dem(np.block(tile_grid))
     return DEM_PATH
 
-
-if __name__ == '__main__':
-    print(download_dem())

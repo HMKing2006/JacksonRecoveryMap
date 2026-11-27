@@ -13,7 +13,7 @@ import rasterio
 from pysheds.grid import Grid
 
 import study_area
-from elevation import DEM_PATH, download_dem
+from elevation import download_dem
 from settings import DEM_CELL_M, MAX_FLOW_DISTANCE_M, PROJECTED_CRS
 
 DATA_DIR = Path(__file__).resolve().parent / 'data'
