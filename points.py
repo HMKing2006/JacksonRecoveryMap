@@ -43,11 +43,12 @@ def geocode_addresses(addresses, cache_path, city='Jackson', state='MS'):
     return coordinates
 
 
-def load_points(filename, address_column, encoding='cp1252',
+def load_points(filename, address_column=None, encoding='cp1252',
                 latitude_column=None, longitude_column=None):
     """Return (latitude, longitude, row) for each CSV row that lands inside the study area.
 
-    Uses the CSV's own coordinates when it has them; otherwise geocodes the addresses.
+    Uses the CSV's own coordinates when latitude and longitude columns are given;
+    otherwise geocodes the address column.
     """
     csv_path = DATA_DIR / filename
     with csv_path.open(newline='', encoding=encoding) as source:

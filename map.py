@@ -11,9 +11,8 @@ from settings import MAX_FLOW_DISTANCE_M
 
 BASE_DIR = Path(__file__).resolve().parent
 
-BLIGHT_SOURCE = {'filename': 'jackson-blight-all-wards-all.csv', 'address_column': 'Address',
-                 'latitude_column': 'Latitude', 'longitude_column': 'Longitude',
-                 'encoding': 'utf-8-sig'}
+BLIGHT_SOURCE = {'filename': 'jackson-blight-all-wards-all.csv', 'encoding': 'utf-8-sig',
+                 'latitude_column': 'Latitude', 'longitude_column': 'Longitude'}
 DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address'}
 
 
