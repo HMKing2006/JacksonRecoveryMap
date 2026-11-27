@@ -1,4 +1,5 @@
-"""Build map.html: drainage complaints, blighted lots, their clusters, and lots suggested for bioretention."""
+"""Build map.html: drainage reports, blighted lots, their clusters, bioretention suggestions,
+and schools, parks, and community gardens."""
 from html import escape
 from pathlib import Path
 
@@ -6,6 +7,7 @@ import folium
 
 import clusters
 import flow
+import places
 from points import load_points
 from settings import MAX_FLOW_DISTANCE_M
 
@@ -14,6 +16,11 @@ BASE_DIR = Path(__file__).resolve().parent
 BLIGHT_SOURCE = {'filename': 'jackson-blight-all-wards-all.csv', 'encoding': 'utf-8-sig',
                  'latitude_column': 'Latitude', 'longitude_column': 'Longitude'}
 DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address'}
+
+# OpenStreetMap place type -> (layer name, pin color, Font Awesome icon)
+PLACE_LAYERS = {'schools': ('Schools', 'purple', 'school'),
+                'parks': ('Parks', 'darkgreen', 'tree'),
+                'gardens': ('Community Gardens', 'lightgreen', 'seedling')}
 
 
 def dot(color):
@@ -139,6 +146,10 @@ def main():
         (latitude, longitude, {'Address': row['Address'], 'Complaints': row['Total_Complaints']})
         for latitude, longitude, row in drainage_reports], dot('#1e3a8a'))
     add_bioretention_layers(m, blighted_lots, flow_results)
+    for place_type, (label, color, icon) in PLACE_LAYERS.items():
+        add_point_layer(m, label, [
+            (latitude, longitude, {'Name': row['name'] or 'No name in OpenStreetMap'})
+            for latitude, longitude, row in places.load_places(place_type)], pin(color, icon))
     folium.LayerControl(collapsed=False).add_to(m)
     m.save(BASE_DIR / 'map.html')
 
