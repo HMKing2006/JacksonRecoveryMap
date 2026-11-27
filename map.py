@@ -148,8 +148,9 @@ def main():
     add_bioretention_layers(m, blighted_lots, flow_results)
     for place_type, (label, color, icon) in PLACE_LAYERS.items():
         add_point_layer(m, label, [
-            (latitude, longitude, {'Name': row['name'] or 'No name in OpenStreetMap'})
-            for latitude, longitude, row in places.load_places(place_type)], pin(color, icon))
+            (latitude, longitude, {'Name': row['name']})
+            for latitude, longitude, row in places.load_places(place_type) if row['name']],
+            pin(color, icon))
     folium.LayerControl(collapsed=False).add_to(m)
     m.save(BASE_DIR / 'map.html')
 
