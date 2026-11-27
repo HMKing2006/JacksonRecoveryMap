@@ -11,6 +11,7 @@ Supports **Priority 1: Green Floodwater Infrastructure** in *Land Reuse Principl
 1. **Drainage report clusters**: blue shading where drainage 311 complaints are concentrated.
 2. **Blighted lot clusters**: orange shading where blighted lots are concentrated.
 3. **Downhill flow tracing**: for every blighted lot, follows the path surface water takes downhill for up to **500 m**. Lots whose path enters a drainage report cluster, and lots already inside one, are marked **Bioretention Suggested**: candidates for a retention basin, bioswale, or rain garden.
+4. **Schools, parks, and community gardens**: pin markers from OpenStreetMap, for Priority 2 (community amenities) and Priority 3 (infill housing).
 
 FEMA flood zones are not included yet. Flood risk areas are defined only by complaint clusters.
 
@@ -39,6 +40,7 @@ FEMA flood zones are not included yet. Flood risk areas are defined only by comp
 | `settings.py`   | Every tunable number                                                                                     |
 | `study_area.py` | The study area as one 5 m grid in UTM meters (`GRID_SHAPE`, `GRID_TRANSFORM`), plus projection helpers |
 | `points.py`     | Loads CSV points, geocoding addresses through a cached Census lookup, and drops points outside the area |
+| `places.py`     | Downloads schools, parks, and community gardens from OpenStreetMap once and caches them as CSVs     |
 | `clusters.py`   | DBSCAN clustering and cluster outlines                                                                   |
 | `elevation.py`  | Downloads and caches the 5 m elevation grid                                                              |
 | `flow.py`       | Flow directions and the downhill trace for each lot                                                      |
@@ -98,6 +100,18 @@ Tracing all lots takes about a second, so results are recomputed on every run an
 | `flow_distance_m`                            | Path length to the first drainage report cluster cell (blank if none)                            |
 | `elevation_drop_m`                           | Lot elevation minus elevation where the path enters the cluster (from the raw elevation data) |
 
+### Schools, parks, and community gardens (`places.py`)
+
+Each place type is downloaded once from OpenStreetMap with an Overpass query and cached in `data/osm_schools.csv`, `data/osm_parks.csv`, and `data/osm_gardens.csv` (name, latitude, longitude, OpenStreetMap id). Ways and relations, such as park outlines, are reduced to their center points. The public Overpass servers are often busy, so the code tries three in turn. To refresh a type, delete its CSV and rerun `map.py`.
+
+| Type              | OpenStreetMap tags                                                  | In the study area (Nov 2026) |
+| ----------------- | ------------------------------------------------------------------- | ---------------------------- |
+| Schools           | `amenity=school`                                                    | 153 (128 named)              |
+| Parks             | `leisure=park`                                                      | 52 (48 named)                |
+| Community gardens | `leisure=garden` + `garden:type=community`, or `landuse=allotments` | 0                            |
+
+OpenStreetMap has no community gardens mapped in Jackson. The only near match is "Grenada Street Folk Garden", tagged as a garden without a type. Adding the city's gardens to OpenStreetMap, for example from a Jackson Food Initiative list, would make them appear here after a refresh. The 153 schools may include closed or relocated schools; the federal NCES list has 80 public and 23 private schools in the same area, if an authoritative cross-check is needed.
+
 ### Map layers (`map.py`)
 
 Points are drawn as dots on a single canvas, with popups built on click, so the map stays responsive with thousands of points.
@@ -110,6 +124,9 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 | Drainage Report               | Dark blue dots; popup shows address and complaint count                                      |
 | Bioretention Suggested        | Bright green (`#00e676`) dots drawn on top of the gray dots for lots inside or uphill of a drainage report cluster; popup gives the reason, including flow distance and elevation drop for uphill lots |
 | Flow paths (off by default)   | Blue lines from each uphill lot to where it enters a drainage report cluster                    |
+| Schools                       | Purple pins with a school icon; popup shows the name                                         |
+| Parks                         | Dark green pins with a tree icon at each park's center; popup shows the name                 |
+| Community Gardens             | Light green pins with a seedling icon; skipped while OpenStreetMap has none in Jackson       |
 
 ## Results
 
