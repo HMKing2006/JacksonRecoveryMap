@@ -102,7 +102,7 @@ Tracing all lots takes about a second, so results are recomputed on every run an
 
 ### Schools, parks, and community gardens (`places.py`)
 
-Each place type is downloaded once from OpenStreetMap with an Overpass query and cached in `data/osm_schools.csv`, `data/osm_parks.csv`, and `data/osm_gardens.csv` (name, latitude, longitude, OpenStreetMap id). Ways and relations, such as park outlines, are reduced to their center points. The public Overpass servers are often busy, so the code tries three in turn. To refresh a type, delete its CSV and rerun `map.py`.
+Each place type is downloaded once from OpenStreetMap with an Overpass query and cached in `data/osm_schools.csv`, `data/osm_parks.csv`, and `data/osm_gardens.csv` (name, latitude, longitude, OpenStreetMap id). Ways and relations, such as park outlines, are reduced to their center points. The cache keeps every place, but the map shows only named ones. The public Overpass servers are often busy, so the code tries three in turn. To refresh a type, delete its CSV and rerun `map.py`.
 
 | Type              | OpenStreetMap tags                                                  | In the study area (Nov 2026) |
 | ----------------- | ------------------------------------------------------------------- | ---------------------------- |
@@ -124,8 +124,8 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 | Drainage Report               | Dark blue dots; popup shows address and complaint count                                      |
 | Bioretention Suggested        | Bright green (`#00e676`) dots drawn on top of the gray dots for lots inside or uphill of a drainage report cluster; popup gives the reason, including flow distance and elevation drop for uphill lots |
 | Flow paths (off by default)   | Blue lines from each uphill lot to where it enters a drainage report cluster                    |
-| Schools                       | Purple pins with a school icon; popup shows the name                                         |
-| Parks                         | Dark green pins with a tree icon at each park's center; popup shows the name                 |
+| Schools                       | Purple pins with a school icon for the 128 named schools; popup shows the name               |
+| Parks                         | Dark green pins with a tree icon at the center of the 48 named parks; popup shows the name   |
 | Community Gardens             | Light green pins with a seedling icon; skipped while OpenStreetMap has none in Jackson       |
 
 ## Results
