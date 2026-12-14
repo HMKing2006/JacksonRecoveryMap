@@ -33,3 +33,6 @@ MAX_PARCEL_OFFSET_M = 50
 
 # A blighted lot this close to a brownfield EPA has on record is a possible brownfield.
 EPA_SITE_NEAR_M = 50
+
+# Smallest lot suggested for housing, in square feet.
+MIN_HOUSING_LOT_SQFT = 5000

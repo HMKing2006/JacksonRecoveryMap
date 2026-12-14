@@ -15,7 +15,8 @@ import parcels
 import places
 import public_layers
 import study_area
-from settings import DEM_CELL_M, MAX_HOUSING_SLOPE_PERCENT, PRIORITY_PARK_COUNT
+from settings import (DEM_CELL_M, MAX_HOUSING_SLOPE_PERCENT, MIN_HOUSING_LOT_SQFT,
+                      PRIORITY_PARK_COUNT)
 from walking import StreetNetwork
 
 # County building code -> homes on the parcel. Apartments share the units left over in their block.
@@ -123,10 +124,12 @@ def suggest_uses(lots, lot_parcels, needs_bioretention, parcel_layer):
     near_park = (network.near_shapes(locations, existing_parks)
                  | (network.reachable(locations[park_indexes], locations).sum(axis=0).A1 > 0))
     flooded = parcels.in_flood_zone(locations)
+    lot_sqft = parcels.area_sqft(lot_parcels, parcel_layer)
     elevations = flow.read_elevations()
     housing = [
         index for index, parcel in enumerate(lot_parcels)
         if parcel['zoneclass'] in parcels.HOUSING_ZONES and near_park[index]
+        and lot_sqft[index] >= MIN_HOUSING_LOT_SQFT
         and not flooded[index] and not needs_bioretention[index]
         and slope_percent(elevations, *lots[index][:2]) <= MAX_HOUSING_SLOPE_PERCENT
         and parcel['parcel_f'] not in park_ids]

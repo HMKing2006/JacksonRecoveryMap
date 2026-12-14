@@ -10,7 +10,7 @@ Supports **Priority 2: Community Amenities** (a 5 minute walk to a park) and **P
 | ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
 | Priority Park Site                  | Orange star pin   | One of the 50 lots that together bring the most residents within a 5 minute walk of a park |
 | Priority Park Site with Rain Garden | Blue droplet pin  | The same, on a lot also marked Bioretention Suggested                                     |
-| Housing or Park Suggested           | Pink dot          | Another lot that suits housing and is within a 5 minute walk of an existing or priority park |
+| Housing or Park Suggested           | Pink dot          | Another lot of at least 5,000 sq ft that suits housing and is within a 5 minute walk of an existing or priority park |
 
 Popups on every blighted lot layer, including Blighted Lot and Bioretention Suggested, show the address, parcel, zoning, blight case type, and whether there is a building on record. Priority sites also show their rank and the residents they newly serve.
 
@@ -22,6 +22,7 @@ Popups on every blighted lot layer, including Blighted Lot and Bioretention Sugg
 | 5 minute walk         | **400 m along streets**, not a straight line; interstates and ramps don't count                     |
 | Choosing sites        | **Most new residents first**, one lot at a time                                                     |
 | Number of sites       | **50** (`PRIORITY_PARK_COUNT`)                                                                      |
+| Housing lot size      | **At least 5,000 sq ft** (`MIN_HOUSING_LOT_SQFT`), measured from the parcel outline              |
 | Bioretention lots     | Can be priority parks, with a rain garden. Otherwise they stay Bioretention Suggested, not housing  |
 
 **Why not k-means?** K-means finds the middle of groups of homes, not the lots that reach the most homes. In a test on the blighted and vacant lot lists, 50 k-means sites served 3,655 new homes, and 50 sites picked by coverage served 7,531. Covering every home isn't possible either: 23% of unserved homes had no listed lot within a 400 m walk.
@@ -34,6 +35,7 @@ Popups on every blighted lot layer, including Blighted Lot and Bioretention Sugg
 4. **Pick priority sites.** Among lots with no building on record (any county building code counts, including paving and fences), repeatedly take the lot that puts the most unserved residents within a walk (`walking.py`), then count those residents as served. Because the list is ranked, it can be cut off at any budget.
 5. **Suggest housing or a park** on each remaining lot that:
    - is zoned for homes
+   - is at least 5,000 sq ft. A parcel with two zones is mapped in pieces, and some overlap, so the pieces are merged before measuring
    - is outside FEMA special flood hazard areas
    - has a slope of 15% or less
    - is not marked Bioretention Suggested
@@ -45,13 +47,13 @@ From the [zoning ordinance](https://jacksonms.gov/wp-content/uploads/2026/06/COJ
 
 - **Parks** are allowed in every residential and commercial district (sections 601.01 and 701). Industrial land is left out because of possible contamination, and Special Use Districts because they have a 5 acre minimum.
 - **Homes** are allowed in residential and mixed-use districts, C-1A, and C-3 (apartments only).
-- **Minimum lot sizes are not applied.** Existing lots of record are exempt if they meet yard requirements.
+- **A 5,000 sq ft minimum is applied to housing**, as a project rule. The ordinance's own minimums vary by district, and existing lots of record are exempt from them if they meet yard requirements.
 
 ## Results
 
 - The 50 sites raise residents within a 5 minute walk of a park from **12.7% to 21.6%**, about 12,800 more people. The first site adds 572 and the 50th adds 163.
 - 31 of the 50 include a rain garden. None has a building on record.
-- 397 other lots are marked Housing or Park Suggested.
+- 362 other lots are marked Housing or Park Suggested. The 5,000 sq ft minimum removed 35; 187 of the 3,210 blighted lots are under 5,000 sq ft.
 - Before parks were kept off lots with buildings, the 50 sites reached 27.4% (about 21,100 more people), but 44 of them needed a teardown.
 
 ## Known limitations

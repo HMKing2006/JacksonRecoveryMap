@@ -14,6 +14,8 @@ import public_layers
 import study_area
 from settings import MAX_PARCEL_OFFSET_M
 
+SQUARE_FEET_PER_SQUARE_METER = 10.7639
+
 # Districts that allow new homes of some kind, and also parks.
 HOUSING_ZONES = {
     'R-1', 'R-1A', 'R-1E', 'R-2', 'R-2A', 'R-3', 'R-4', 'R-5', 'R-6', 'R-7', 'SR',
@@ -50,6 +52,23 @@ def match_to_parcels(lots, parcels):
         lot_parcels.append(properties[largest])
     print(f'{moved_count} blighted lots moved onto their parcels')
     return placed_lots, lot_parcels
+
+
+def area_sqft(lot_parcels, parcel_layer):
+    """Return each lot's parcel area in square feet.
+
+    A parcel with two zones is mapped in pieces, and some pieces overlap, so the
+    pieces are merged before measuring.
+    """
+    shapes, properties = parcel_layer
+    wanted = {parcel['parcel_f'] for parcel in lot_parcels}
+    pieces = defaultdict(list)
+    for shape, row in zip(shapes, properties):
+        if row['parcel_f'] in wanted:
+            pieces[row['parcel_f']].append(shape)
+    areas = {parcel_id: shapely.union_all(shapes_of_parcel).area * SQUARE_FEET_PER_SQUARE_METER
+             for parcel_id, shapes_of_parcel in pieces.items()}
+    return np.array([areas[parcel['parcel_f']] for parcel in lot_parcels])
 
 
 def in_flood_zone(locations):
