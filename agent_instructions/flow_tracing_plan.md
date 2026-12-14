@@ -9,7 +9,7 @@ Supports **Priority 1: Green Floodwater Infrastructure** in *Land Reuse Principl
 ## What it does
 
 1. **Drainage report clusters**: blue shading where drainage 311 complaints are concentrated.
-2. **Blighted lot clusters**: orange shading where blighted lots are concentrated.
+2. **Blighted lot clusters**: gray shading where blighted lots are concentrated.
 3. **Downhill flow tracing**: for every blighted lot, follows the path surface water takes downhill for up to **500 m**. Lots whose path enters a drainage report cluster, and lots already inside one, are marked **Bioretention Suggested**: candidates for a retention basin, bioswale, or rain garden.
 4. **Schools, parks, and community gardens**: pin markers from OpenStreetMap, for Priority 2 (community amenities) and Priority 3 (infill housing).
 
@@ -118,17 +118,19 @@ OpenStreetMap has no community gardens mapped in Jackson. The only near match is
 
 Points are drawn as dots on a single canvas, with popups built on click, so the map stays responsive with thousands of points.
 
+**Colors.** Hue shows the theme: blue for water, green and aqua for parks, orange for housing, red for contamination, and gray for lots with no recommendation. Solid markers are recommendations; white pins with a colored outline are places that exist today. Dots differ only by color, so they use just three hues (blue, orange, aqua) plus gray; that set, and the three solid pin colors (green, blue, red), pass a color-blind check (OKLab ΔE ≥ 8 for every pair under simulated protanopia and deuteranopia). Every other layer differs by shape: pin, ring, shading, or line. The colors are constants at the top of `map.py`, and a legend in the lower left shows each marker.
+
 | Layer                         | Look                                                                                         |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
 | Drainage report clusters         | Blue shading 100 m around clustered addresses; tooltip shows complaints and addresses        |
-| Blighted lot clusters         | Orange shading 100 m around clustered lots; tooltip shows the number of lots                 |
+| Blighted lot clusters (off by default) | Gray shading 100 m around clustered lots; tooltip shows the number of lots           |
 | Undesignated Blighted Lot     | Gray dots: blighted lots with no reuse recommendation (not bioretention, a park, housing, or a pocket park); popup shows address, parcel, zoning, lot size, blight case, building on record, and brownfield screening |
-| Drainage Report               | Dark blue dots; popup shows address and complaint count                                      |
-| Bioretention Suggested        | Bright green (`#00e676`) dots drawn on top of the gray dots for lots inside or uphill of a drainage report cluster; popup shows the same lot details plus the reason, including flow distance and elevation drop for uphill lots |
-| Flow paths (off by default)   | Blue lines from each uphill lot to where it enters a drainage report cluster                    |
-| Schools                       | Purple pins with a school icon for the 128 named schools; popup shows the name               |
-| Parks                         | Dark green pins with a tree icon at the center of the 48 named parks; popup shows the name   |
-| Community Gardens             | Light green pins with a seedling icon; skipped while OpenStreetMap has none in Jackson       |
+| Drainage Report (off by default) | Small navy dots; popup shows address and complaint count                                  |
+| Bioretention Suggested        | Blue dots for lots inside or uphill of a drainage report cluster; popup shows the same lot details plus the reason, including flow distance and elevation drop for uphill lots |
+| Flow paths                    | Dark blue lines from each uphill lot to where it enters a drainage report cluster              |
+| Schools (off by default)      | White pins with a gray outline and school icon for the 128 named schools; popup shows the name |
+| Parks (off by default)        | White pins with a green outline and tree icon at the center of the 48 named parks; popup shows the name |
+| Community Gardens             | White pins with an aqua outline and seedling icon; skipped while OpenStreetMap has none in Jackson       |
 
 ## Results
 

@@ -21,21 +21,54 @@ BLIGHT_SOURCE = {'filename': 'jackson-blight-all-wards-all.csv', 'encoding': 'ut
                  'latitude_column': 'Latitude', 'longitude_column': 'Longitude'}
 DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address'}
 
-# OpenStreetMap place type -> (layer name, pin color, Font Awesome icon)
-PLACE_LAYERS = {'schools': ('Schools', 'purple', 'school'),
-                'parks': ('Parks', 'darkgreen', 'tree'),
-                'gardens': ('Community Gardens', 'lightgreen', 'seedling')}
+# Marker colors. Hue says the theme: blue for water, green and aqua for parks, orange for
+# housing, red for contamination, gray for lots with no recommendation. Solid markers are
+# recommendations; white pins with a colored outline are places that exist today. The dot
+# colors (blue, orange, aqua) and the solid pin colors (green, blue, red) each pass a
+# color-blind check for markers that can sit side by side; anything else differs by shape.
+BLUE = '#257de0'
+NAVY = '#0e3d7e'  # drainage reports: darker and smaller than the bioretention dots
+FLOW_BLUE = '#1757ac'
+GREEN = '#008a17'
+AQUA = '#00b894'
+ORANGE = '#f47230'
+RED = '#ec4647'
+GRAY = '#666666'
+
+# OpenStreetMap place type -> (layer name, color, Font Awesome icon, shown when the map opens)
+PLACE_LAYERS = {'schools': ('Schools', GRAY, 'school', False),
+                'parks': ('Parks', GREEN, 'tree', False),
+                'gardens': ('Community Gardens', AQUA, 'seedling', True)}
 
 
-def dot(color):
+def dot(color, radius=4):
     """A small dot drawn on the map canvas; stays fast with thousands of points."""
-    return folium.CircleMarker(radius=4, color='white', weight=1,
+    return folium.CircleMarker(radius=radius, color='white', weight=1,
                                fill=True, fill_color=color, fill_opacity=0.9)
 
 
-def pin(color, icon):
-    """A pin with a Font Awesome icon; each is its own page element, so use for small layers."""
-    return folium.Marker(icon=folium.Icon(color=color, icon=icon, prefix='fa'))
+def ring(color):
+    """A hollow ring around whatever dot marks a lot, for a flag that isn't a use."""
+    return folium.CircleMarker(radius=8, color=color, weight=2, fill=False)
+
+
+def pin_html(color, icon, existing=False, size=26):
+    """HTML for a teardrop pin with a Font Awesome icon: solid for a recommendation, or
+    white with a colored outline for a place that exists today."""
+    background, ink = ('white', color) if existing else (color, 'white')
+    return (f'<div style="width:{size}px;height:{size}px;box-sizing:border-box;'
+            f'border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:{background};'
+            f'border:2px solid {color};box-shadow:0 1px 3px rgba(0,0,0,0.4);display:flex;'
+            f'align-items:center;justify-content:center"><i class="fa-solid fa-{icon}" '
+            f'style="transform:rotate(45deg);color:{ink};font-size:{size // 2}px"></i></div>')
+
+
+def pin(color, icon, existing=False):
+    """A pin marker; each is its own page element, so use for small layers."""
+    tip = round(26 / 2 * (1 + 2 ** 0.5))  # the rotated corner sits half a diagonal below center
+    return folium.Marker(icon=folium.DivIcon(
+        html=pin_html(color, icon, existing), class_name='map-pin',
+        icon_size=(26, 26), icon_anchor=(13, tip)))
 
 
 def add_point_layer(map_object, label, points, marker, show=True):
@@ -64,14 +97,16 @@ def add_point_layer(map_object, label, points, marker, show=True):
     ).add_to(map_object)
 
 
-def add_cluster_layer(map_object, geojson, label, color, tooltip_fields):
+def add_cluster_layer(map_object, geojson, label, color, tooltip_fields, show=True):
     """Add a layer of shaded cluster polygons.
 
     tooltip_fields maps each GeoJSON property to show on hover to its display name.
+    show: False to start with the layer turned off.
     """
     folium.GeoJson(
         geojson,
         name=label,
+        show=show,
         style_function=lambda feature: {'color': color, 'weight': 1,
                                         'fillColor': color, 'fillOpacity': 0.35},
         tooltip=folium.GeoJsonTooltip(fields=list(tooltip_fields),
@@ -127,14 +162,14 @@ def add_bioretention_layers(map_object, lots, lot_popups, flow_results, lot_brow
              for index in suggested if flow_results[index]['drains_to_flood_cluster']]
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': paths},
-        name='Flow Paths', show=False,
-        style_function=lambda feature: {'color': '#1d4ed8', 'weight': 3},
+        name='Flow Paths',
+        style_function=lambda feature: {'color': FLOW_BLUE, 'weight': 3},
     ).add_to(map_object)
 
     add_point_layer(map_object, 'Bioretention Suggested', [
         (*lots[index][:2], {**lot_popups[index], 'Reason': bioretention_reason(flow_results[index]),
                             'Liner': liner_note(lot_brownfields[index])})
-        for index in suggested], dot('#00e676'))
+        for index in suggested], dot(BLUE))
 
 
 def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, priority_parks,
@@ -142,12 +177,12 @@ def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, p
     """Mark priority park sites, with and without a rain garden, lots for housing or a park,
     and lots too small for housing that suit a pocket park."""
     add_point_layer(map_object, 'Housing or Park Suggested', [
-        (*lots[index][:2], lot_popups[index]) for index in housing_lots], dot('#db2777'))
+        (*lots[index][:2], lot_popups[index]) for index in housing_lots], dot(ORANGE))
     add_point_layer(map_object, 'Pocket Park Suggested', [
-        (*lots[index][:2], lot_popups[index]) for index in pocket_parks], dot('#0d9488'))
+        (*lots[index][:2], lot_popups[index]) for index in pocket_parks], dot(AQUA))
     for label, rain_garden, marker in [
-            ('Priority Park Site', False, pin('orange', 'star')),
-            ('Priority Park Site with Rain Garden', True, pin('blue', 'droplet'))]:
+            ('Priority Park Site', False, pin(GREEN, 'star')),
+            ('Priority Park Site with Rain Garden', True, pin(BLUE, 'droplet'))]:
         add_point_layer(map_object, label, [
             (*lots[park['index']][:2],
              {'Priority': f"{park['rank']} of {len(priority_parks)}",
@@ -159,16 +194,62 @@ def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, p
 
 def add_brownfield_layers(map_object, lots, lot_popups, lot_brownfields):
     """Mark likely and possible brownfields among the lots, and the brownfields EPA has on record."""
-    for label, tier, marker, show in [
-            ('Likely Brownfield', 'likely', pin('darkred', 'industry'), True),
-            ('Possible Brownfield', 'possible', dot('#a16207'), False)]:
+    for label, tier, marker in [('Likely Brownfield', 'likely', pin(RED, 'industry')),
+                                ('Possible Brownfield', 'possible', ring(RED))]:
         add_point_layer(map_object, label, [
             (*lot[:2], popup) for lot, popup, brownfield in zip(lots, lot_popups, lot_brownfields)
-            if brownfield['tier'] == tier], marker, show)
+            if brownfield['tier'] == tier], marker, show=False)
     add_point_layer(map_object, 'EPA Reported Brownfield', [
         (latitude, longitude, {'Name': site['primary_name'], 'Address': site['location_address'],
                                'EPA record': site['facility_url']})
-        for latitude, longitude, site in brownfields.load_epa_sites()], pin('black', 'flag'))
+        for latitude, longitude, site in brownfields.load_epa_sites()],
+        pin(RED, 'flag', existing=True), show=False)
+
+
+def legend_html():
+    """A legend in the map's lower left showing what each marker means, grouped by theme."""
+    def swatch(style):
+        return f'<span style="display:inline-block;box-sizing:border-box;{style}"></span>'
+
+    def dot_swatch(color, size=10):
+        return swatch(f'width:{size}px;height:{size}px;border-radius:50%;background:{color};'
+                      'border:1px solid white;box-shadow:0 0 0 1px #c2c2c2')
+
+    def pin_swatch(color, icon, existing=False):
+        return f'<span style="display:inline-block;margin:2px 0 4px">{pin_html(color, icon, existing, 16)}</span>'
+
+    area = swatch(f'width:14px;height:10px;background:{BLUE}59;border:1px solid {BLUE}')
+    groups = {
+        'Water': [(area, 'Drainage Report Clusters'), (dot_swatch(NAVY, 8), 'Drainage Report'),
+                  (swatch(f'width:16px;height:3px;background:{FLOW_BLUE}'), 'Flow Paths'),
+                  (dot_swatch(BLUE), 'Bioretention Suggested')],
+        'Parks': [(pin_swatch(GREEN, 'star'), 'Priority Park Site'),
+                  (pin_swatch(BLUE, 'droplet'), 'Priority Park Site with Rain Garden'),
+                  (dot_swatch(AQUA), 'Pocket Park Suggested'),
+                  (pin_swatch(GREEN, 'tree', True), 'Parks (existing)')],
+        'Housing': [(dot_swatch(ORANGE), 'Housing or Park Suggested')],
+        'Brownfields': [(pin_swatch(RED, 'industry'), 'Likely Brownfield'),
+                        (swatch(f'width:14px;height:14px;border-radius:50%;border:2px solid {RED}'),
+                         'Possible Brownfield'),
+                        (pin_swatch(RED, 'flag', True), 'EPA Reported Brownfield')],
+        'Other': [(dot_swatch(GRAY), 'Undesignated Blighted Lot'),
+                  (swatch(f'width:14px;height:10px;background:{GRAY}59;border:1px solid {GRAY}'),
+                   'Blighted Lot Clusters'),
+                  (pin_swatch(GRAY, 'school', True), 'Schools (existing)')],
+    }
+    rows = ''.join(
+        f'<div style="margin-top:6px;color:#666666;font-weight:600">{group}</div>'
+        + ''.join(f'<div style="display:flex;align-items:center;gap:8px;margin-top:3px">'
+                  f'<span style="width:18px;display:flex;justify-content:center">{mark}</span>'
+                  f'{label}</div>' for mark, label in items)
+        for group, items in groups.items())
+    return ('<details open style="position:fixed;bottom:24px;left:10px;z-index:1000;background:white;'
+            'padding:8px 12px;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,0.4);'
+            'font:12px system-ui,-apple-system,sans-serif;color:#191919;max-height:70vh;overflow:auto">'
+            '<summary style="cursor:pointer;font-weight:600">Legend</summary>'
+            f'{rows}<div style="margin-top:8px;color:#666666">Solid: recommended. Outlined: exists today.'
+            '</div></details>'
+            '<style>.map-pin{background:none;border:none}</style>')
 
 
 def undesignated_lots(lot_parcels, flow_results, priority_parks, housing_lots, pocket_parks):
@@ -223,29 +304,30 @@ def main():
     flood_details = [{'complaints': sum(complaint_counts[index] for index in cluster),
                       'addresses': len(cluster)} for cluster in flood_clusters]
     add_cluster_layer(m, clusters.outlines_to_geojson(flood_outlines, flood_details),
-                      'Drainage Report Clusters', '#2563eb',
+                      'Drainage Report Clusters', BLUE,
                       {'complaints': 'Drainage complaints', 'addresses': 'Addresses'})
     blight_details = [{'lots': len(cluster)} for cluster in blight_clusters]
     add_cluster_layer(m, clusters.outlines_to_geojson(blight_outlines, blight_details),
-                      'Blighted Lot Clusters', '#ea580c', {'lots': 'Blighted lots'})
+                      'Blighted Lot Clusters', GRAY, {'lots': 'Blighted lots'}, show=False)
     undesignated = undesignated_lots(lot_parcels, flow_results, priority_parks, housing_lots,
                                      pocket_parks)
     print(f'{len(undesignated)} blighted lots have no reuse recommendation')
     add_point_layer(m, 'Undesignated Blighted Lot', [
-        (*blighted_lots[index][:2], lot_popups[index]) for index in undesignated], dot('#6b7280'))
+        (*blighted_lots[index][:2], lot_popups[index]) for index in undesignated], dot(GRAY))
     add_point_layer(m, 'Drainage Report', [
         (latitude, longitude, {'Address': row['Address'], 'Complaints': row['Total_Complaints']})
-        for latitude, longitude, row in drainage_reports], dot('#1e3a8a'))
+        for latitude, longitude, row in drainage_reports], dot(NAVY, radius=3), show=False)
     add_bioretention_layers(m, blighted_lots, lot_popups, flow_results, lot_brownfields)
     add_park_and_housing_layers(m, blighted_lots, lot_popups, lot_brownfields, priority_parks,
                                 housing_lots, pocket_parks)
     add_brownfield_layers(m, blighted_lots, lot_popups, lot_brownfields)
-    for place_type, (label, color, icon) in PLACE_LAYERS.items():
+    for place_type, (label, color, icon, show) in PLACE_LAYERS.items():
         add_point_layer(m, label, [
             (latitude, longitude, {'Name': row['name']})
             for latitude, longitude, row in places.load_places(place_type) if row['name']],
-            pin(color, icon))
+            pin(color, icon, existing=True), show)
     folium.LayerControl(collapsed=False).add_to(m)
+    m.get_root().html.add_child(folium.Element(legend_html()))
     m.save(BASE_DIR / 'map.html')
 
 

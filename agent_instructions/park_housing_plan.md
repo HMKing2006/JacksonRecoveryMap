@@ -8,10 +8,10 @@ Supports **Priority 2: Community Amenities** (a 5 minute walk to a park) and **P
 
 | Layer                               | Look              | Meaning                                                                                   |
 | ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
-| Priority Park Site                  | Orange star pin   | One of the 50 lots that together bring the most residents within a 5 minute walk of a park |
+| Priority Park Site                  | Green star pin    | One of the 50 lots that together bring the most residents within a 5 minute walk of a park |
 | Priority Park Site with Rain Garden | Blue droplet pin  | The same, on a lot also marked Bioretention Suggested                                     |
-| Housing or Park Suggested           | Pink dot          | Another lot of at least 5,000 sq ft that suits housing and is within a 5 minute walk of an existing or priority park |
-| Pocket Park Suggested               | Teal dot          | A lot that passes every housing check but is under 5,000 sq ft                            |
+| Housing or Park Suggested           | Orange dot        | Another lot of at least 5,000 sq ft that suits housing and is within a 5 minute walk of an existing or priority park |
+| Pocket Park Suggested               | Aqua dot          | A lot that passes every housing check but is under 5,000 sq ft                            |
 
 Popups on every blighted lot layer, including Undesignated Blighted Lot and Bioretention Suggested, show the address, parcel, zoning, lot size, blight case type, and whether there is a building on record. Priority sites also show their rank and the residents they newly serve.
 

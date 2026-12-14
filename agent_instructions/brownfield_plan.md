@@ -8,9 +8,9 @@ Supports **Priority 1** in *Land Reuse Principles – Draft 1*: in brownfields, 
 
 | Layer                   | Look                       | Meaning                                                                                      |
 | ----------------------- | -------------------------- | -------------------------------------------------------------------------------------------- |
-| Likely Brownfield       | Dark red factory pin       | A blighted lot whose county record shows a commercial or industrial past use that EPA lists   |
-| Possible Brownfield     | Brown dot, off at start    | A blighted lot with a weaker sign: a trash and debris case, an old public or commercial building, or an EPA reported brownfield within 50 m |
-| EPA Reported Brownfield | Black flag pin             | A brownfield reported to EPA's ACRES system, with a link to its EPA record                    |
+| Likely Brownfield       | Solid red factory pin, off at start | A blighted lot whose county record shows a commercial or industrial past use that EPA lists   |
+| Possible Brownfield     | Red ring around the lot's dot, off at start | A blighted lot with a weaker sign: a trash and debris case, an old public or commercial building, or an EPA reported brownfield within 50 m |
+| EPA Reported Brownfield | White pin with a red outline and flag, off at start | A brownfield reported to EPA's ACRES system, with a link to its EPA record                    |
 
 Every blighted lot popup, on every layer, now shows:
 - **Brownfield**: e.g. "Likely: Automotive Repair", "Possible: Illegal Dumping", or "Not flagged".
