@@ -96,9 +96,23 @@ def slope_percent(elevations, latitude, longitude):
     return float(np.hypot(rise_x, rise_y)) / (2 * DEM_CELL_M) * 100
 
 
+def housing_problems(parcel, flooded, near_park, slope):
+    """Return why a lot doesn't suit housing, lot size aside, or [] if it does."""
+    problems = []
+    if parcel['zoneclass'] not in parcels.HOUSING_ZONES:
+        problems.append(f"its zoning ({parcel['zoneclass'].strip() or 'none on record'}) doesn't allow homes")
+    if flooded:
+        problems.append('it is in a FEMA flood zone')
+    if not near_park:
+        problems.append('no park is within a 5 minute walk')
+    if slope > MAX_HOUSING_SLOPE_PERCENT:
+        problems.append(f'its slope is {slope:.0f}%, over the {MAX_HOUSING_SLOPE_PERCENT}% limit')
+    return problems
+
+
 def suggest_uses(lots, lot_parcels, lot_sqft, needs_bioretention, parcel_layer):
     """Return (priority parks, indexes of lots suggested for housing or a park, indexes of
-    lots suggested for pocket parks).
+    lots suggested for pocket parks, and for every lot the reasons it doesn't suit housing).
 
     Priority parks are dicts, best first, with the lot's index, its rank, the residents newly
     served, and whether to include a rain garden.
@@ -128,12 +142,12 @@ def suggest_uses(lots, lot_parcels, lot_sqft, needs_bioretention, parcel_layer):
                  | (network.reachable(locations[park_indexes], locations).sum(axis=0).A1 > 0))
     flooded = parcels.in_flood_zone(locations)
     elevations = flow.read_elevations()
-    suits_housing = [
-        index for index, parcel in enumerate(lot_parcels)
-        if parcel['zoneclass'] in parcels.HOUSING_ZONES and near_park[index]
-        and not flooded[index] and not needs_bioretention[index]
-        and slope_percent(elevations, *lots[index][:2]) <= MAX_HOUSING_SLOPE_PERCENT
-        and parcel['parcel_f'] not in park_ids]
+    problems = [housing_problems(parcel, flooded[index], near_park[index],
+                                 slope_percent(elevations, *lots[index][:2]))
+                for index, parcel in enumerate(lot_parcels)]
+    suits_housing = [index for index, parcel in enumerate(lot_parcels)
+                     if not problems[index] and not needs_bioretention[index]
+                     and parcel['parcel_f'] not in park_ids]
     housing = [index for index in suits_housing if lot_sqft[index] >= MIN_HOUSING_LOT_SQFT]
     pocket_parks = [index for index in suits_housing if lot_sqft[index] < MIN_HOUSING_LOT_SQFT]
 
@@ -144,4 +158,4 @@ def suggest_uses(lots, lot_parcels, lot_sqft, needs_bioretention, parcel_layer):
           f'within a 5 minute walk of a park from {before:.1%} to {after:.1%}')
     print(f'Housing or park suggested for {len(housing)} other blighted lots, and pocket parks '
           f'for {len(pocket_parks)} lots under {MIN_HOUSING_LOT_SQFT:,} sq ft')
-    return priority, housing, pocket_parks
+    return priority, housing, pocket_parks, problems

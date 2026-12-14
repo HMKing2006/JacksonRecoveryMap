@@ -12,7 +12,7 @@ Supports **Priority 1** in *Land Reuse Principles – Draft 1*: in brownfields, 
 | Possible Brownfield     | Red ring around the lot's dot, off at start | A blighted lot with a weaker sign: a trash and debris case, an old public or commercial building, or an EPA reported brownfield within 50 m |
 | EPA Reported Brownfield | White pin with a red outline and flag, off at start | A brownfield reported to EPA's ACRES system, with a link to its EPA record                    |
 
-Every blighted lot popup, on every layer, now shows:
+Every blighted lot popup, on every layer, shows the lot's suggested use and why first, and also:
 - **Brownfield**: e.g. "Likely: Automotive Repair", "Possible: Illegal Dumping", or "Not flagged".
 - **Brownfield reason**: which county record or case triggered it, which EPA past use it matches, and the contaminants EPA lists for that use. Lots that aren't flagged say why not, or note a pre-1978 building.
 

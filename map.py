@@ -16,7 +16,7 @@ import places
 import public_layers
 import study_area
 from points import load_points
-from settings import MAX_FLOW_DISTANCE_M
+from settings import MAX_FLOW_DISTANCE_M, MIN_HOUSING_LOT_SQFT
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -151,11 +151,47 @@ def add_flood_zone_layer(map_object):
 def bioretention_reason(result):
     """Explain why a lot is suggested for bioretention, or return None if it isn't."""
     if result['inside']:
-        return f"Inside a {' and a '.join(result['inside'])}"
+        return f"The lot is inside a {' and a '.join(result['inside'])}"
     if result['drains_into']:
-        return (f"Water flows {result['flow_distance_m']} m downhill into a "
+        return (f"Water from the lot flows {result['flow_distance_m']} m downhill into a "
                 f"{' and a '.join(result['drains_into'])}, dropping {result['elevation_drop_m']} m")
     return None
+
+
+def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_lots, pocket_parks,
+                   housing_problems):
+    """Return (suggested use, why) for each lot, or (None, why not) for a lot with no suggestion.
+
+    A lot gets one use, in this order: priority park site, bioretention, housing or a park,
+    pocket park. The other arguments come from flow.trace_lots and parks.suggest_uses.
+    """
+    # A parcel can have more than one blight case; a priority park site covers all of them.
+    parks_by_parcel = {lot_parcels[park['index']]['parcel_f']: park for park in priority_parks}
+    housing, pocket = set(housing_lots), set(pocket_parks)
+    uses = []
+    for index, (parcel, sqft, result) in enumerate(zip(lot_parcels, lot_sqft, flow_results)):
+        park = parks_by_parcel.get(parcel['parcel_f'])
+        water = bioretention_reason(result)
+        if park:
+            why = (f"Ranked {park['rank']} of {len(priority_parks)} park sites: puts "
+                   f"{park['residents']:,} more residents within a 5 minute walk of a park, "
+                   'with no building to tear down.')
+            if park['rain_garden']:
+                uses.append(('Priority park site with rain garden', f'{why} {water}, so add a rain garden.'))
+            else:
+                uses.append(('Priority park site', why))
+        elif water:
+            uses.append(('Bioretention', f'{water}.'))
+        elif index in housing:
+            uses.append(('Housing or park', f"Zoned for homes, {sqft:,.0f} sq ft, not in or uphill of a "
+                         'flood risk area, gently sloped, and within a 5 minute walk of a park.'))
+        elif index in pocket:
+            uses.append(('Pocket park', f'Passes every housing check, but at {sqft:,.0f} sq ft it is '
+                         f'under the {MIN_HOUSING_LOT_SQFT:,} sq ft minimum for a house.'))
+        else:
+            uses.append((None, f'Not in or within {MAX_FLOW_DISTANCE_M} m uphill of a flood risk '
+                         f"area, and not suited to housing because {' and '.join(housing_problems[index])}."))
+    return uses
 
 
 def lot_details(lot, parcel, brownfield, sqft):
@@ -201,8 +237,7 @@ def add_bioretention_layers(map_object, lots, lot_popups, flow_results, lot_brow
     ).add_to(map_object)
 
     add_point_layer(map_object, 'Bioretention Suggested', [
-        (*lots[index][:2], {**lot_popups[index], 'Reason': bioretention_reason(flow_results[index]),
-                            'Liner': liner_note(lot_brownfields[index])})
+        (*lots[index][:2], {**lot_popups[index], 'Liner': liner_note(lot_brownfields[index])})
         for index in suggested], dot(BLUE))
 
 
@@ -219,9 +254,7 @@ def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, p
             ('Priority Park Site with Rain Garden', True, pin(BLUE, 'droplet'))]:
         add_point_layer(map_object, label, [
             (*lots[park['index']][:2],
-             {'Priority': f"{park['rank']} of {len(priority_parks)}",
-              'Residents newly within a 5 minute walk': park['residents'],
-              **lot_popups[park['index']],
+             {**lot_popups[park['index']],
               **({'Liner': liner_note(lot_brownfields[park['index']])} if rain_garden else {})})
             for park in priority_parks if park['rain_garden'] == rain_garden], marker)
 
@@ -288,17 +321,6 @@ def legend_html():
             '<style>.map-pin{background:none;border:none}</style>')
 
 
-def undesignated_lots(lot_parcels, flow_results, priority_parks, housing_lots, pocket_parks):
-    """Return indexes of lots with no reuse recommendation: not bioretention, a priority park,
-    housing or a park, or a pocket park. Brownfield flags are screening, not a reuse."""
-    designated = ({index for index, result in enumerate(flow_results) if bioretention_reason(result)}
-                  | set(housing_lots) | set(pocket_parks))
-    # A parcel can have more than one blight case; a priority park site covers all of them.
-    park_ids = {lot_parcels[park['index']]['parcel_f'] for park in priority_parks}
-    return [index for index, parcel in enumerate(lot_parcels)
-            if index not in designated and parcel['parcel_f'] not in park_ids]
-
-
 def main():
     """Build the Jackson map."""
     parcel_layer = public_layers.load_layer('parcels')
@@ -334,11 +356,15 @@ def main():
     print(f"Brownfields among blighted lots: {tiers.count('likely')} likely, "
           f"{tiers.count('possible')} possible")
     lot_sqft = parcels.area_sqft(lot_parcels, parcel_layer)
-    priority_parks, housing_lots, pocket_parks = parks.suggest_uses(
+    priority_parks, housing_lots, pocket_parks, housing_problems = parks.suggest_uses(
         blighted_lots, lot_parcels, lot_sqft,
         [bioretention_reason(result) is not None for result in flow_results], parcel_layer)
-    lot_popups = [lot_details(*details) for details in
-                  zip(blighted_lots, lot_parcels, lot_brownfields, lot_sqft)]
+    lot_uses = suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_lots,
+                              pocket_parks, housing_problems)
+    # Every popup leads with the lot's suggested use and why, then the lot's details.
+    lot_popups = [{'Suggested use': use or 'None yet', 'Why': why, **lot_details(*details)}
+                  for (use, why), details in zip(lot_uses, zip(blighted_lots, lot_parcels,
+                                                               lot_brownfields, lot_sqft))]
 
     jackson_coords = [32.2988, -90.1848]
     m = folium.Map(location=jackson_coords, zoom_start=12, tiles=None, prefer_canvas=True)
@@ -352,8 +378,8 @@ def main():
     blight_details = [{'lots': len(cluster)} for cluster in blight_clusters]
     add_cluster_layer(m, clusters.outlines_to_geojson(blight_outlines, blight_details),
                       'Blighted Lot Clusters', GRAY, {'lots': 'Blighted lots'}, show=False)
-    undesignated = undesignated_lots(lot_parcels, flow_results, priority_parks, housing_lots,
-                                     pocket_parks)
+    # Brownfield flags are screening, not a use, so they don't designate a lot.
+    undesignated = [index for index, (use, _) in enumerate(lot_uses) if use is None]
     print(f'{len(undesignated)} blighted lots have no reuse recommendation')
     add_point_layer(m, 'Undesignated Blighted Lot', [
         (*blighted_lots[index][:2], lot_popups[index]) for index in undesignated], dot(GRAY))
