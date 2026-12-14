@@ -95,7 +95,7 @@ Each lot's soil gets the **worst** class among its properties:
 ### 4. Decision flowchart
 
 The flowchart applies to every lot that flow tracing places in or upstream of a flood risk area: a FEMA flood zone or a drainage report cluster. It asks five questions in order:
-1. **Questions 1–3 find poor bioretention sites** (red or amber) and give each a better use.
+1. **Questions 1–3 find poor bioretention sites** (red or amber). These lots are released to housing and parks where they qualify (section 4a); otherwise they get the better use the box names.
 2. **Question 4 picks the bioretention form**, from slope and lot size.
 3. **Question 5 picks the variant**, from soil and contamination.
 
@@ -134,12 +134,14 @@ flowchart TD
 
 **The same steps in words:**
 
-1. **Floodplain or wet soil → not bioretention.** "Wet soil" means a seasonal water table within 30 cm, a poorly or very poorly drained soil, or frequent flooding in SSURGO.
+1. **Floodplain or wet soil → not bioretention.** This is the **floodplain rule**: a lot *inside* a FEMA flood zone (the 100-year floodplain) is not a bioretention site, even though flow tracing marks it as one today. Lots *upstream* of a FEMA zone are unaffected and continue down the flowchart. "Wet soil" means a seasonal water table within 30 cm, a poorly or very poorly drained soil, or frequent flooding in SSURGO.
    - **Why not bioretention:** in a creek floodplain, the creek overflowing is what floods the lot. A bioretention cell there is submerged and silted in by the floods it is meant to help, and it adds little storage compared with the floodplain itself. Wet soils keep a cell saturated, so it can't drain between storms.
    - **Better use:** on lots of 20,000 sq ft or more, a **constructed floodplain wetland**, which answers the principles' open question about wetlands in flood zones. On smaller lots, **flood-tolerant planting** (native trees and wet meadow) with no excavation.
    - Lots inside only a drainage report cluster stay in the flowchart. Those clusters mark local ponding, which bioretention is built to catch.
 2. **Steep → not bioretention.** On a parcel slope over 25%, a ponding practice erodes and risks slope failure. **Better use:** stabilize the slope with trees and native plants.
-3. **Little runoff reaches it → weak candidate.** The test is that the upstream drainage area is less than twice the lot's own area, so the lot mostly catches only its own rain.
+3. **Little runoff reaches it → weak candidate.** The test is whether the upstream drainage area (the land whose surface water flows across the lot, the lot included) is less than **2 times** the lot's own area.
+   - **What the ratio means:** it is not a flooding threshold. It measures how much water a bioretention practice on the lot would get to treat. A ratio of 1 means only rain falling on the lot itself. A ratio of 2 means as much water arrives from neighbors as falls on the lot. Below 2, most of what a practice would catch is the lot's own rain, which trees or a meadow absorb just as well.
+   - **Why 2 and not 1.5:** no design manual sets this number. 2 is the point where upstream water at least equals the lot's own, which is an easy rule to explain. At 1.5, about 160 fewer lots would be called weak. A better test would use the *paved* area upstream, since roofs and streets make most urban runoff; that needs building and pavement outlines, which the project doesn't have yet.
    - **Better use:** trees or a meadow, which soak up that rain with no construction.
    - **Exception:** the elevation grid can't see curbs and storm drains. If a **curb cut** could bring street runoff onto the lot, it may still be a good site, so this is a field check rather than a final no.
 4. **Form, from slope and size.**
@@ -180,6 +182,29 @@ flowchart TD
 
 That is **1,093 good candidates, 932 weak ones, and 466 better used as floodplain wetland or planting**. No lot is wet by soil alone; all 466 are inside a FEMA flood zone. 22 likely brownfields are spread across the outcomes; any that stay bioretention get the lined variant.
 
+### 4a. Lots that aren't bioretention sites go to other uses
+
+A lot that ends at a red or amber box (floodplain, too steep, or weak) is **released**. It no longer counts as a bioretention lot, so it goes through the park and housing rules like any other blighted lot. Each lot's suggested use is the first of these that fits:
+
+1. Priority park site (with a rain garden only if the lot is a good bioretention candidate)
+2. Bioretention (good candidates only)
+3. Housing or park
+4. Pocket park
+5. The flowchart's alternative: floodplain wetland, flood-tolerant planting, slope stabilization, or trees and meadow
+6. None yet
+
+The housing rule's own checks still apply, so a released lot inside a FEMA flood zone can become a park, wetland, or planting, but not housing. To keep that consistent, the floodplain rule and the housing rule must use the same flood zone test. Today flow tracing uses the 5 m grid and housing uses the parcel point, so a lot on the edge of a zone can be counted inside by one and outside by the other.
+
+**Expected effect**, estimated during planning with 100 priority parks:
+
+| | Now | With released lots |
+| --- | --- | --- |
+| Bioretention Suggested | 2,491 | 1,093 |
+| Housing or Park Suggested | 240 | about 559 (318 of the new ones are weak bioretention lots) |
+| Pocket Park Suggested | 25 | about 48 |
+| Priority park sites with a rain garden | 78 of 100 | 34 of 100 (the same 100 sites) |
+| Released lots with no park or housing use | | about 559 trees or meadow, about 452 floodplain wetland or planting |
+
 ### 5. Limiting properties and field checks
 
 Each lot gets a plain-language explanation built from the properties that set its class. For example: *"Seasonal water table at 46 cm above a fragipan (Loring silt loam); very high shrink-swell in the subsoil (LEP 17%)."*
@@ -213,11 +238,14 @@ Report confidence as **High**, **Medium**, or **Low**:
   - Site: parcel slope and upstream drainage area.
   - Recommendation: the flowchart outcome, form, variant, infiltration class, limiting properties, field checks, and confidence.
 - **Map popups**: keep the existing rule that the suggested use and why come first.
-  - **Suggested use**: the flowchart outcome, e.g. "Bioretention cell: underdrain with internal water storage", "Floodplain wetland", or "Weak bioretention site: plant trees or meadow".
+  - **Suggested use**: the first use that fits, in the order of section 4a, e.g. "Bioretention cell: underdrain with internal water storage", "Housing or park", "Floodplain wetland", or "Trees or meadow".
   - **Why**: the answers that led there, e.g. "Water flows 140 m downhill into a FEMA flood zone. 8,500 sq ft on a 3% slope. Loring silt loam: water table at 46 cm above a fragipan, so it needs an underdrain."
   - **New fields**: "Soil" (e.g. "Loring silt loam, group D, water table 46 cm, fragipan 46 cm") and "Field checks".
   - The rain garden at a priority park site gets the same practice treatment.
-- **Map layers**: Bioretention Suggested keeps the good candidates. The floodplain lots and weak candidates move to new layers, off by default and styled to match the scheme: blue family for water, with weak sites shown as hollow blue rings.
+- **Map layers**:
+  - Bioretention Suggested keeps only the good candidates.
+  - Released lots that become housing, pocket parks, or priority parks appear in those existing layers.
+  - The rest get two new layers, styled to match the scheme: "Floodplain Wetland or Planting" (blue family) and "Trees or Meadow" (green family).
 - **Optional layer, off by default**: SSURGO map units shaded by infiltration class, for context.
 
 ## Implementation steps
@@ -243,7 +271,8 @@ Report confidence as **High**, **Medium**, or **Low**:
 6. **`map.py`**:
    - Put the flowchart outcome in "Suggested use" and its reasons in "Why".
    - Add the "Soil" and "Field checks" popup fields.
-   - Split floodplain and weak lots into their own layers.
+   - Pass only good bioretention candidates to `parks.suggest_uses` as `needs_bioretention`, so released lots can become housing, pocket parks, or rain-garden-free priority parks.
+   - Add the suggested-use order from section 4a to `suggested_uses`, and add the two new layers.
    - Write `data/lot_soils.csv`.
    - Optionally add the soil layer.
 7. **Docs**: turn this plan into a built record, as the other plans are, with the actual results and limitations.
@@ -259,7 +288,10 @@ Report confidence as **High**, **Medium**, or **Low**:
   - No likely brownfield is recommended for infiltration.
   - Lots with a water table under 61 cm get no infiltration.
   - Outcome counts roughly follow the expected counts table.
-- **Park and housing results unchanged**: floodplain and weak lots still count as flood-related, so they stay out of housing and the park and housing counts don't move. Open question 5 asks whether to change that.
+- **Released lots behave as planned**:
+  - The 100 priority park sites and the residents they reach stay the same; only their rain garden flags change.
+  - Housing and pocket park counts rise roughly as in the section 4a table.
+  - No released lot inside a FEMA flood zone is suggested for housing.
 
 ## Known limitations
 
@@ -272,10 +304,11 @@ Report confidence as **High**, **Medium**, or **Low**:
 
 ## Open questions
 
+Decided on 2026-12-14: lots that aren't bioretention sites are released to housing, parks, and other uses (section 4a).
+
 1. Which stormwater design manual and thresholds should the project adopt? For example, a minimum design infiltration rate, the water table separation, and the shrink-swell setback.
 2. What minimum lot sizes should apply to infiltration basins, detention basins, wet ponds, and constructed wetlands?
 3. Should soil profiles show on every blighted lot's popup, or only on lots with a stormwater suggestion?
 4. Should SSURGO flooding frequency become a third flood risk area for flow tracing, alongside FEMA zones and drainage report clusters?
-5. Weak candidates (932 lots, upstream with little runoff) aren't good bioretention sites. Should they become eligible for housing or parks instead? That would raise the housing count.
-6. Are the flowchart thresholds right? The steep cutoff is 25%, the upstream area ratio is 2 times the lot, and the size breaks are 5,000 and 20,000 sq ft. The ratio decides the most lots: at 1.5 times, weak candidates drop from about 1,023 to 862 before the floodplain step.
-7. Should the floodplain rule apply to drainage report clusters too? It currently applies only inside FEMA zones, since the clusters mark local ponding that bioretention handles well.
+5. Are the flowchart thresholds right? The steep cutoff is 25%, the upstream area ratio is 2 times the lot (see step 3 for why), and the size breaks are 5,000 and 20,000 sq ft.
+6. Should the floodplain rule apply to drainage report clusters too? It currently applies only inside FEMA zones, since the clusters mark local ponding that bioretention handles well.
