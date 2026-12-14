@@ -18,3 +18,15 @@ CLUSTER_OUTLINE_M = 100
 
 # "Shortly uphill": how far along the downhill flow path to look for a flood cluster.
 MAX_FLOW_DISTANCE_M = 500
+
+# A 5 minute walk, measured along streets: how close a home should be to a park.
+WALK_DISTANCE_M = 400
+
+# How many priority park sites to pick, best first.
+PRIORITY_PARK_COUNT = 50
+
+# Steepest ground suitable for housing, as percent grade.
+MAX_HOUSING_SLOPE_PERCENT = 15
+
+# A blighted lot plotted farther than this from the parcel its ID names is moved onto that parcel.
+MAX_PARCEL_OFFSET_M = 50

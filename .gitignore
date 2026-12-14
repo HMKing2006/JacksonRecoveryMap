@@ -9,3 +9,6 @@ __pycache__/
 map.html
 data/dem_tiles/
 data/*.tif
+
+# Downloaded map layers (rebuild with `python map.py`)
+data/*.geojson

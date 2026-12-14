@@ -13,7 +13,9 @@ Supports **Priority 1: Green Floodwater Infrastructure** in *Land Reuse Principl
 3. **Downhill flow tracing**: for every blighted lot, follows the path surface water takes downhill for up to **500 m**. Lots whose path enters a drainage report cluster, and lots already inside one, are marked **Bioretention Suggested**: candidates for a retention basin, bioswale, or rain garden.
 4. **Schools, parks, and community gardens**: pin markers from OpenStreetMap, for Priority 2 (community amenities) and Priority 3 (infill housing).
 
-FEMA flood zones are not included yet. Flood risk areas are defined only by complaint clusters.
+FEMA flood zones are not part of flow tracing yet. Flood risk areas are defined only by complaint clusters.
+
+Park and housing suggestions are described in [park_housing_plan.md](park_housing_plan.md).
 
 ## Decisions
 
@@ -120,9 +122,9 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
 | Drainage report clusters         | Blue shading 100 m around clustered addresses; tooltip shows complaints and addresses        |
 | Blighted lot clusters         | Orange shading 100 m around clustered lots; tooltip shows the number of lots                 |
-| Blighted Lot                  | Gray dots; popup shows address and parcel                                                    |
+| Blighted Lot                  | Gray dots; popup shows address, parcel, zoning, blight case, and building on record                                                    |
 | Drainage Report               | Dark blue dots; popup shows address and complaint count                                      |
-| Bioretention Suggested        | Bright green (`#00e676`) dots drawn on top of the gray dots for lots inside or uphill of a drainage report cluster; popup gives the reason, including flow distance and elevation drop for uphill lots |
+| Bioretention Suggested        | Bright green (`#00e676`) dots drawn on top of the gray dots for lots inside or uphill of a drainage report cluster; popup shows the same lot details plus the reason, including flow distance and elevation drop for uphill lots |
 | Flow paths (off by default)   | Blue lines from each uphill lot to where it enters a drainage report cluster                    |
 | Schools                       | Purple pins with a school icon for the 128 named schools; popup shows the name               |
 | Parks                         | Dark green pins with a tree icon at the center of the 48 named parks; popup shows the name   |
@@ -132,13 +134,13 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 
 **Clusters:**
 - **Drainage reports:** 218 clusters cover 1,137 addresses (74% of complaints) and about 22 km². A typical cluster is about 390 m across, and the largest has 31 addresses.
-- **Blighted lots:** 139 clusters cover 2,872 lots (89%) and about 39 km². Blighted lots are much denser than complaints, so the same rule groups almost all of them. In west Jackson the clusters chain into long bands, and the largest holds 540 lots. A typical cluster is about 480 m across.
+- **Blighted lots:** 142 clusters cover 2,869 lots (89%) and about 39 km². Blighted lots are much denser than complaints, so the same rule groups almost all of them. In west Jackson the clusters chain into long bands, and the largest holds 516 lots. A typical cluster is about 500 m across.
 
 **Flow tracing:**
-- 658 blighted lots sit inside a drainage report cluster, and 925 drain into one within 500 m. Together, these **1,583 lots (49% of blighted lots) are marked Bioretention Suggested**.
-- Their median path is 188 m with a 3.8 m drop.
-- 1,526 lots reach 500 m without meeting a cluster, and 101 traces stop early at a sink or unresolved flat.
-- The 925 uphill lots split across central-west (315), south (312), north (278), and central-east Jackson (20).
+- 658 blighted lots sit inside a drainage report cluster, and 930 drain into one within 500 m. Together, these **1,588 lots (49% of blighted lots) are marked Bioretention Suggested**.
+- Their median path is 189 m with a 3.8 m drop.
+- 1,530 lots reach 500 m without meeting a cluster, and 92 traces stop early at a sink or unresolved flat.
+- Before 211 misplaced lots were moved onto their parcels (see below), the 925 uphill lots split across central-west (315), south (312), north (278), and central-east Jackson (20).
 
 Complaints are concentrated in north and northeast Jackson, while blight is concentrated in west and south Jackson. The north-heavy complaint pattern may partly reflect who calls 311.
 
@@ -153,7 +155,7 @@ Complaints are concentrated in north and northeast Jackson, while blight is conc
 - Lake Hico, which is a real lake
 - the square ponds near Richland Creek, which look like real treatment ponds
 
-Only 18 of the 925 uphill lots' paths cross a filled patch over 1 ha, so filling barely affects the positive results. Its likelier effect is missed matches, where a pond reroutes a trace away from a cluster. Swapping in WhiteboxTools' least-cost breaching for the filling step would address this if it matters.
+When last checked, before 211 lots were moved, only 18 of the 925 uphill lots' paths crossed a filled patch over 1 ha, so filling barely affects the positive results. Its likelier effect is missed matches, where a pond reroutes a trace away from a cluster. Swapping in WhiteboxTools' least-cost breaching for the filling step would address this if it matters.
 
 **Cluster masks:** All 1,137 clustered complaint addresses fall inside the drainage report shading, and none of the 457 unclustered addresses do.
 
@@ -162,6 +164,7 @@ Only 18 of the 925 uphill lots' paths cross a filled patch over 1 ha, so filling
 ## Changes from the first version
 
 - **Clusters:** Both overlays first counted points within 250 m on a 50 m grid. Drainage report clusters needed 8+ complaints and blighted lot clusters needed 15+ lots. That method missed tight groups: 87 groups of 3+ complaints within 100 m of each other got no shading. Its outlines were also coarse blobs reaching up to 250 m past the points. Both overlays now use DBSCAN. It started with 100 m linking and a 50 m outline (478 uphill lots), then a 100 m outline (544), then 150 m linking (773), then 200 m linking (925). Under the first version, 299 lots were uphill.
+- **Lot locations:** 211 lots were plotted more than 50 m from the parcel their ID names, mostly because street number 0 geocodes to the middle of the street. They are now moved onto their parcels (`parcels.py`). This changed the Bioretention Suggested mark on 51 lots.
 - **Map points:** Points were originally folium pin markers. With 5,000+ pins the 7.8 MB page lagged, so they are now canvas dots (1.4 MB for that version of the map).
 - **Study area grid:** It used to round to the 50 m cluster grid. It now rounds to whole 5 m cells, which shifted the edges by up to 40 m. Every lot's result was unchanged.
 

@@ -1,0 +1,63 @@
+# Priority Park Sites and Housing or Park Suggestions
+
+> **Status: built.** Run `.venv/bin/python map.py` to rebuild `map.html`. The first run downloads about 70 MB of map layers into `data/` and takes about 2 minutes; later runs take about 12 seconds.
+
+Supports **Priority 2: Community Amenities** (a 5 minute walk to a park) and **Priority 3: Infill Housing** in *Land Reuse Principles – Draft 1*. See [flow_tracing_plan.md](flow_tracing_plan.md) for the bioretention layers.
+
+## What it does
+
+| Layer                               | Look              | Meaning                                                                                   |
+| ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
+| Priority Park Site                  | Orange star pin   | One of the 50 lots that together bring the most residents within a 5 minute walk of a park |
+| Priority Park Site with Rain Garden | Blue droplet pin  | The same, on a lot also marked Bioretention Suggested                                     |
+| Housing or Park Suggested           | Pink dot          | Another lot that suits housing and is within a 5 minute walk of an existing or priority park |
+
+Popups on every blighted lot layer, including Blighted Lot and Bioretention Suggested, show the address, parcel, zoning, blight case type, and whether there is a building on record. Priority sites also show their rank and the residents they newly serve.
+
+## Decisions
+
+| Decision              | Choice                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| Candidate lots        | Priority parks: **the 300 blighted lots with no building on record**, so none needs a teardown. Housing: all 3,210 |
+| 5 minute walk         | **400 m along streets**, not a straight line; interstates and ramps don't count                     |
+| Choosing sites        | **Most new residents first**, one lot at a time                                                     |
+| Number of sites       | **50** (`PRIORITY_PARK_COUNT`)                                                                      |
+| Bioretention lots     | Can be priority parks, with a rain garden. Otherwise they stay Bioretention Suggested, not housing  |
+
+**Why not k-means?** K-means finds the middle of groups of homes, not the lots that reach the most homes. In a test on the blighted and vacant lot lists, 50 k-means sites served 3,655 new homes, and 50 sites picked by coverage served 7,531. Covering every home isn't possible either: 23% of unserved homes had no listed lot within a 400 m walk.
+
+## Method
+
+1. **Place each lot** (`parcels.py`). Match lots to city parcels by ID, or by location when the ID is blank or garbled. Move lots plotted more than 50 m from their parcel onto it.
+2. **Find residents** (`parks.py`). Split each 2020 Census block's population among its residential parcels by number of homes.
+3. **Find existing parks.** Combine OpenStreetMap park outlines, publicly owned "Parks/Open Space" parcels, and the parks on the city's recreation list.
+4. **Pick priority sites.** Among lots with no building on record (any county building code counts, including paving and fences), repeatedly take the lot that puts the most unserved residents within a walk (`walking.py`), then count those residents as served. Because the list is ranked, it can be cut off at any budget.
+5. **Suggest housing or a park** on each remaining lot that:
+   - is zoned for homes
+   - is outside FEMA special flood hazard areas
+   - has a slope of 15% or less
+   - is not marked Bioretention Suggested
+   - is within a walk of an existing or priority park
+
+### Zoning
+
+From the [zoning ordinance](https://jacksonms.gov/wp-content/uploads/2026/06/COJ-Zoning-Ordinance-Amended-December-2024.pdf), amended December 2024. The district lists are at the top of `parcels.py`.
+
+- **Parks** are allowed in every residential and commercial district (sections 601.01 and 701). Industrial land is left out because of possible contamination, and Special Use Districts because they have a 5 acre minimum.
+- **Homes** are allowed in residential and mixed-use districts, C-1A, and C-3 (apartments only).
+- **Minimum lot sizes are not applied.** Existing lots of record are exempt if they meet yard requirements.
+
+## Results
+
+- The 50 sites raise residents within a 5 minute walk of a park from **12.7% to 21.6%**, about 12,800 more people. The first site adds 572 and the 50th adds 163.
+- 31 of the 50 include a rain garden. None has a building on record.
+- 397 other lots are marked Housing or Park Suggested.
+- Before parks were kept off lots with buildings, the 50 sites reached 27.4% (about 21,100 more people), but 44 of them needed a teardown.
+
+## Known limitations
+
+- **Blighted does not mean vacant.** County records show a building on 2,910 of the 3,210 lots, and some may be occupied. Priority parks avoid these, but county records can be out of date, so a lot may have been built on or cleared since. Four of the 50 priority sites are on the list for a vehicle case. Check occupancy and ownership before proposing any site.
+- **The zoning map may be out of date.** It appears to be built on 2019 parcels. Confirm zoning with the city.
+- **Some residents aren't counted.** About 6% live in blocks with no residential parcel in the data, such as dorms, or in the Madison County part of Jackson.
+- **Sidewalks, crossings, and park gates aren't modeled.** Any street within 30 m of a park's edge counts as a way in.
+- **Not checked:** utility access, contamination, and distance to a community garden, which the housing principle also asks for. There is no garden data yet.

@@ -1,4 +1,4 @@
-"""Build map.html: drainage reports, blighted lots, their clusters, bioretention suggestions,
+"""Build map.html: drainage reports, blighted lots, their clusters, suggested uses for lots,
 and schools, parks, and community gardens."""
 from html import escape
 from pathlib import Path
@@ -7,7 +7,10 @@ import folium
 
 import clusters
 import flow
+import parcels
+import parks
 import places
+import public_layers
 from points import load_points
 from settings import MAX_FLOW_DISTANCE_M
 
@@ -83,16 +86,28 @@ def bioretention_reason(result):
     return None
 
 
-def add_bioretention_layers(map_object, lots, flow_results):
+def lot_details(lot, parcel):
+    """Popup details shared by every blighted lot layer.
+
+    lot, parcel: one pair from parcels.match_to_parcels.
+    """
+    row = lot[2]
+    return {'Address': row['Address'], 'Parcel': parcel['parcel_f'],
+            'Zoning': parcel['zoneclass'].strip() or 'Not recorded',
+            'Blight case': row['Action Type'],
+            'Building on record': 'Yes' if parcel['bm_bld_typ'].strip() else 'No'}
+
+
+def add_bioretention_layers(map_object, lots, lot_parcels, flow_results):
     """Mark lots inside or uphill of a drainage report cluster, and draw the uphill lots' flow paths."""
-    suggested = [(lot, result) for lot, result in zip(lots, flow_results)
+    suggested = [(lot, parcel, result) for lot, parcel, result in zip(lots, lot_parcels, flow_results)
                  if bioretention_reason(result)]
 
     paths = [{'type': 'Feature', 'properties': {},
               'geometry': {'type': 'LineString',
                            'coordinates': [[round(longitude, 6), round(latitude, 6)] for
                                            latitude, longitude in flow.path_to_latlon(result['path'])]}}
-             for _, result in suggested if result['drains_to_flood_cluster']]
+             for _, _, result in suggested if result['drains_to_flood_cluster']]
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': paths},
         name='Flow Paths', show=False,
@@ -100,14 +115,30 @@ def add_bioretention_layers(map_object, lots, flow_results):
     ).add_to(map_object)
 
     add_point_layer(map_object, 'Bioretention Suggested', [
-        (latitude, longitude, {'Address': row['Address'], 'Parcel': row['Parcel'],
-                               'Reason': bioretention_reason(result)})
-        for (latitude, longitude, row), result in suggested], dot('#00e676'))
+        (*lot[:2], {**lot_details(lot, parcel), 'Reason': bioretention_reason(result)})
+        for lot, parcel, result in suggested], dot('#00e676'))
+
+
+def add_park_and_housing_layers(map_object, lots, lot_parcels, priority_parks, housing_lots):
+    """Mark priority park sites, with and without a rain garden, and lots for housing or a park."""
+    add_point_layer(map_object, 'Housing or Park Suggested', [
+        (*lots[index][:2], lot_details(lots[index], lot_parcels[index]))
+        for index in housing_lots], dot('#db2777'))
+    for label, rain_garden, marker in [
+            ('Priority Park Site', False, pin('orange', 'star')),
+            ('Priority Park Site with Rain Garden', True, pin('blue', 'droplet'))]:
+        add_point_layer(map_object, label, [
+            (*lots[park['index']][:2],
+             {'Priority': f"{park['rank']} of {len(priority_parks)}",
+              'Residents newly within a 5 minute walk': park['residents'],
+              **lot_details(lots[park['index']], lot_parcels[park['index']])})
+            for park in priority_parks if park['rain_garden'] == rain_garden], marker)
 
 
 def main():
     """Build the Jackson map."""
-    blighted_lots = load_points(**BLIGHT_SOURCE)
+    parcel_layer = public_layers.load_layer('parcels')
+    blighted_lots, lot_parcels = parcels.match_to_parcels(load_points(**BLIGHT_SOURCE), parcel_layer)
     drainage_reports = load_points(**DRAINAGE_SOURCE)
 
     complaint_locations = [(latitude, longitude) for latitude, longitude, _ in drainage_reports]
@@ -127,6 +158,9 @@ def main():
     print(f'Bioretention suggested for {inside_count + uphill_count} blighted lots: '
           f'{inside_count} inside a drainage report cluster, {uphill_count} draining into one '
           f'within {MAX_FLOW_DISTANCE_M} m')
+    priority_parks, housing_lots = parks.suggest_uses(
+        blighted_lots, lot_parcels,
+        [bioretention_reason(result) is not None for result in flow_results], parcel_layer)
 
     jackson_coords = [32.2988, -90.1848]
     m = folium.Map(location=jackson_coords, zoom_start=12, tiles=None, prefer_canvas=True)
@@ -140,12 +174,13 @@ def main():
     add_cluster_layer(m, clusters.outlines_to_geojson(blight_outlines, blight_details),
                       'Blighted Lot Clusters', '#ea580c', {'lots': 'Blighted lots'})
     add_point_layer(m, 'Blighted Lot', [
-        (latitude, longitude, {'Address': row['Address'], 'Parcel': row['Parcel']})
-        for latitude, longitude, row in blighted_lots], dot('#6b7280'))
+        (*lot[:2], lot_details(lot, parcel))
+        for lot, parcel in zip(blighted_lots, lot_parcels)], dot('#6b7280'))
     add_point_layer(m, 'Drainage Report', [
         (latitude, longitude, {'Address': row['Address'], 'Complaints': row['Total_Complaints']})
         for latitude, longitude, row in drainage_reports], dot('#1e3a8a'))
-    add_bioretention_layers(m, blighted_lots, flow_results)
+    add_bioretention_layers(m, blighted_lots, lot_parcels, flow_results)
+    add_park_and_housing_layers(m, blighted_lots, lot_parcels, priority_parks, housing_lots)
     for place_type, (label, color, icon) in PLACE_LAYERS.items():
         add_point_layer(m, label, [
             (latitude, longitude, {'Name': row['name']})

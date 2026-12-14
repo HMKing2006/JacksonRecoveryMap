@@ -2,6 +2,7 @@
 import math
 
 import numpy as np
+import shapely
 from pyproj import Transformer
 from rasterio.transform import from_origin
 
@@ -35,6 +36,12 @@ def latlon_to_meters(points):
     """Project a list of (latitude, longitude) pairs to an array of (x, y) meters."""
     latitudes, longitudes = zip(*points)
     return np.column_stack(TO_METERS.transform(longitudes, latitudes))
+
+
+def shapes_to_meters(shapes):
+    """Project shapely shapes from (longitude, latitude) to (x, y) meters."""
+    return shapely.transform(shapes, lambda coordinates: np.column_stack(
+        TO_METERS.transform(coordinates[:, 0], coordinates[:, 1])))
 
 
 def latlon_to_cell(latitude, longitude):
