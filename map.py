@@ -147,11 +147,11 @@ def add_flood_zone_layer(map_object):
 
 def bioretention_reason(result):
     """Explain why a lot is suggested for bioretention, or return None if it isn't."""
-    if result['inside_flood_cluster']:
-        return 'Inside a drainage report cluster'
-    if result['drains_to_flood_cluster']:
-        return (f"Water flows {result['flow_distance_m']} m downhill into a drainage report "
-                f"cluster, dropping {result['elevation_drop_m']} m")
+    if result['inside']:
+        return f"Inside a {' and a '.join(result['inside'])}"
+    if result['drains_into']:
+        return (f"Water flows {result['flow_distance_m']} m downhill into a "
+                f"{' and a '.join(result['drains_into'])}, dropping {result['elevation_drop_m']} m")
     return None
 
 
@@ -180,7 +180,7 @@ def liner_note(brownfield):
 
 
 def add_bioretention_layers(map_object, lots, lot_popups, flow_results, lot_brownfields):
-    """Mark lots inside or uphill of a drainage report cluster, and draw the uphill lots' flow paths.
+    """Mark lots inside or uphill of a flood risk area, and draw the uphill lots' flow paths.
 
     lot_popups: lot_details for each lot.
     """
@@ -190,7 +190,7 @@ def add_bioretention_layers(map_object, lots, lot_popups, flow_results, lot_brow
               'geometry': {'type': 'LineString',
                            'coordinates': [[round(longitude, 6), round(latitude, 6)] for
                                            latitude, longitude in flow.path_to_latlon(flow_results[index]['path'])]}}
-             for index in suggested if flow_results[index]['drains_to_flood_cluster']]
+             for index in suggested if flow_results[index]['drains_into']]
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': paths},
         name='Flow Paths',
@@ -311,14 +311,20 @@ def main():
     blight_clusters = clusters.find_clusters(lot_locations)
     blight_outlines = clusters.outline_clusters(lot_locations, blight_clusters)
 
-    flood_mask = clusters.outlines_to_mask(flood_outlines)
-    flow_results = flow.trace_lots(blighted_lots, flood_mask)
+    # Bioretention goes in or shortly uphill of either kind of flood risk area.
+    flood_areas = {'drainage report cluster': clusters.outlines_to_mask(flood_outlines),
+                   'FEMA flood zone': clusters.outlines_to_mask(
+                       public_layers.load_layer('flood_zones')[0])}
+    flow_results = flow.trace_lots(blighted_lots, flood_areas)
     flow.write_lot_flow_csv(blighted_lots, flow_results)
-    inside_count = sum(result['inside_flood_cluster'] for result in flow_results)
-    uphill_count = sum(result['drains_to_flood_cluster'] for result in flow_results)
+    inside_count = sum(bool(result['inside']) for result in flow_results)
+    uphill_count = sum(bool(result['drains_into']) for result in flow_results)
     print(f'Bioretention suggested for {inside_count + uphill_count} blighted lots: '
-          f'{inside_count} inside a drainage report cluster, {uphill_count} draining into one '
+          f'{inside_count} inside a flood risk area, {uphill_count} draining into one '
           f'within {MAX_FLOW_DISTANCE_M} m')
+    for name in flood_areas:
+        print(f"  {name}: {sum(name in result['inside'] for result in flow_results)} inside, "
+              f"{sum(name in result['drains_into'] for result in flow_results)} draining into one")
     lot_brownfields = brownfields.classify(blighted_lots, lot_parcels)
     brownfields.write_lot_brownfields_csv(blighted_lots, lot_parcels, lot_brownfields)
     tiers = [brownfield['tier'] for brownfield in lot_brownfields]

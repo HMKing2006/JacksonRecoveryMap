@@ -53,9 +53,10 @@ From the [zoning ordinance](https://jacksonms.gov/wp-content/uploads/2026/06/COJ
 ## Results
 
 - The 50 sites raise residents within a 5 minute walk of a park from **12.7% to 21.6%**, about 12,800 more people. The first site adds 572 and the 50th adds 163.
-- 31 of the 50 include a rain garden. None has a building on record.
-- 362 other lots are marked Housing or Park Suggested, and 35 more, from 1,891 to 4,940 sq ft, are marked Pocket Park Suggested. 187 of the 3,210 blighted lots are under 5,000 sq ft.
-- 27 of the 35 pocket park lots have a building on record, so most would need a teardown, unlike priority park sites. 9 are possible brownfields.
+- 41 of the 50 include a rain garden. None has a building on record.
+- 184 other lots are marked Housing or Park Suggested, and 23 more, from 1,891 to 4,940 sq ft, are marked Pocket Park Suggested. 187 of the 3,210 blighted lots are under 5,000 sq ft.
+- 15 of the 23 pocket park lots have a building on record, so they would need a teardown, unlike priority park sites. 7 are possible brownfields.
+- Before FEMA flood zones became a bioretention target, 362 lots were Housing or Park Suggested and 35 were Pocket Park Suggested. Lots that drain into a FEMA zone are now Bioretention Suggested instead.
 - Before parks were kept off lots with buildings, the 50 sites reached 27.4% (about 21,100 more people), but 44 of them needed a teardown.
 
 ## Known limitations

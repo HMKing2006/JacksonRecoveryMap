@@ -70,23 +70,28 @@ def trace_downhill(flow_direction, row, column, max_distance_m):
         yield row, column, distance_m
 
 
-def trace_lot(latitude, longitude, flow_direction, elevations, flood_mask):
-    """Describe where water from one lot goes relative to the flood clusters.
+def trace_lot(latitude, longitude, flow_direction, elevations, flood_areas):
+    """Describe where water from one lot goes relative to the flood risk areas.
 
-    flood_mask is a True/False grid the same shape as the elevation grid.
+    flood_areas: {name: True/False grid the same shape as the elevation grid}, such as
+    {'drainage report cluster': ..., 'FEMA flood zone': ...}. The result lists the areas the
+    lot is inside, or else the areas its downhill path first enters.
     """
+    def areas_at(cell_row, cell_column):
+        return [name for name, mask in flood_areas.items() if mask[cell_row, cell_column]]
+
     row, column = study_area.latlon_to_cell(latitude, longitude)
-    result = {'inside_flood_cluster': bool(flood_mask[row, column]),
-              'drains_to_flood_cluster': False, 'flow_distance_m': None,
+    result = {'inside': areas_at(row, column), 'drains_into': [], 'flow_distance_m': None,
               'elevation_drop_m': None, 'path': [(row, column)]}
-    if result['inside_flood_cluster']:
+    if result['inside']:
         return result
 
     for path_row, path_column, distance_m in trace_downhill(
             flow_direction, row, column, MAX_FLOW_DISTANCE_M):
         result['path'].append((path_row, path_column))
-        if flood_mask[path_row, path_column]:
-            result['drains_to_flood_cluster'] = True
+        reached = areas_at(path_row, path_column)
+        if reached:
+            result['drains_into'] = reached
             result['flow_distance_m'] = round(distance_m)
             result['elevation_drop_m'] = round(
                 float(elevations[row, column] - elevations[path_row, path_column]), 1)
@@ -94,14 +99,15 @@ def trace_lot(latitude, longitude, flow_direction, elevations, flood_mask):
     return result
 
 
-def trace_lots(lots, flood_mask):
+def trace_lots(lots, flood_areas):
     """Trace every lot and return one result per lot, in the same order.
 
     lots: list of (latitude, longitude, row) from points.load_points.
+    flood_areas: see trace_lot.
     """
     flow_direction = compute_flow_directions()
     elevations = read_elevations()
-    return [trace_lot(latitude, longitude, flow_direction, elevations, flood_mask)
+    return [trace_lot(latitude, longitude, flow_direction, elevations, flood_areas)
             for latitude, longitude, _ in lots]
 
 
@@ -115,12 +121,14 @@ def path_to_latlon(path):
 
 def write_lot_flow_csv(lots, results):
     """Save one row per lot with its flow tracing result."""
-    columns = ['parcel', 'address', 'latitude', 'longitude', 'inside_flood_cluster',
-               'drains_to_flood_cluster', 'flow_distance_m', 'elevation_drop_m']
+    columns = ['parcel', 'address', 'latitude', 'longitude', 'inside', 'drains_into',
+               'flow_distance_m', 'elevation_drop_m']
     with LOT_FLOW_PATH.open('w', newline='') as output:
         writer = csv.DictWriter(output, fieldnames=columns)
         writer.writeheader()
         for (latitude, longitude, row), result in zip(lots, results):
             writer.writerow({'parcel': row['Parcel'], 'address': row['Address'],
                              'latitude': latitude, 'longitude': longitude,
-                             **{key: result[key] for key in columns[4:]}})
+                             'inside': '; '.join(result['inside']),
+                             'drains_into': '; '.join(result['drains_into']),
+                             **{key: result[key] for key in columns[6:]}})
