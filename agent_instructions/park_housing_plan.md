@@ -13,7 +13,7 @@ Supports **Priority 2: Community Amenities** (a 5 minute walk to a park) and **P
 | Housing or Park Suggested           | Pink dot          | Another lot of at least 5,000 sq ft that suits housing and is within a 5 minute walk of an existing or priority park |
 | Pocket Park Suggested               | Teal dot          | A lot that passes every housing check but is under 5,000 sq ft                            |
 
-Popups on every blighted lot layer, including Blighted Lot and Bioretention Suggested, show the address, parcel, zoning, lot size, blight case type, and whether there is a building on record. Priority sites also show their rank and the residents they newly serve.
+Popups on every blighted lot layer, including Undesignated Blighted Lot and Bioretention Suggested, show the address, parcel, zoning, lot size, blight case type, and whether there is a building on record. Priority sites also show their rank and the residents they newly serve.
 
 ## Decisions
 

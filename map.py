@@ -171,6 +171,17 @@ def add_brownfield_layers(map_object, lots, lot_popups, lot_brownfields):
         for latitude, longitude, site in brownfields.load_epa_sites()], pin('black', 'flag'))
 
 
+def undesignated_lots(lot_parcels, flow_results, priority_parks, housing_lots, pocket_parks):
+    """Return indexes of lots with no reuse recommendation: not bioretention, a priority park,
+    housing or a park, or a pocket park. Brownfield flags are screening, not a reuse."""
+    designated = ({index for index, result in enumerate(flow_results) if bioretention_reason(result)}
+                  | set(housing_lots) | set(pocket_parks))
+    # A parcel can have more than one blight case; a priority park site covers all of them.
+    park_ids = {lot_parcels[park['index']]['parcel_f'] for park in priority_parks}
+    return [index for index, parcel in enumerate(lot_parcels)
+            if index not in designated and parcel['parcel_f'] not in park_ids]
+
+
 def main():
     """Build the Jackson map."""
     parcel_layer = public_layers.load_layer('parcels')
@@ -217,8 +228,11 @@ def main():
     blight_details = [{'lots': len(cluster)} for cluster in blight_clusters]
     add_cluster_layer(m, clusters.outlines_to_geojson(blight_outlines, blight_details),
                       'Blighted Lot Clusters', '#ea580c', {'lots': 'Blighted lots'})
-    add_point_layer(m, 'Blighted Lot', [
-        (*lot[:2], popup) for lot, popup in zip(blighted_lots, lot_popups)], dot('#6b7280'))
+    undesignated = undesignated_lots(lot_parcels, flow_results, priority_parks, housing_lots,
+                                     pocket_parks)
+    print(f'{len(undesignated)} blighted lots have no reuse recommendation')
+    add_point_layer(m, 'Undesignated Blighted Lot', [
+        (*blighted_lots[index][:2], lot_popups[index]) for index in undesignated], dot('#6b7280'))
     add_point_layer(m, 'Drainage Report', [
         (latitude, longitude, {'Address': row['Address'], 'Complaints': row['Total_Complaints']})
         for latitude, longitude, row in drainage_reports], dot('#1e3a8a'))

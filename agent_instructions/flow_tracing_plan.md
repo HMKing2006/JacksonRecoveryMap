@@ -26,7 +26,7 @@ Park and housing suggestions are described in [park_housing_plan.md](park_housin
 | Question asked per lot             | **Downhill trace** from the lot (not upstream catchments)                                |
 | How far counts as "shortly uphill" | **500 m** of flow path                                                                   |
 | What counts as a flood risk area   | **Clusters of drainage 311 complaints**, all complaint types (FEMA added later)          |
-| Which lots are analyzed            | **All 3,210 lots** in the blight spreadsheet, labeled "Blighted Lot" on the map          |
+| Which lots are analyzed            | **All 3,210 lots** in the blight spreadsheet. Lots with no reuse recommendation are labeled "Undesignated Blighted Lot" on the map |
 | Cluster rule (both overlays)       | **DBSCAN: 3+ complaints or lots within 200 m**, shaded 100 m around each clustered point |
 
 ## Data
@@ -122,7 +122,7 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
 | Drainage report clusters         | Blue shading 100 m around clustered addresses; tooltip shows complaints and addresses        |
 | Blighted lot clusters         | Orange shading 100 m around clustered lots; tooltip shows the number of lots                 |
-| Blighted Lot                  | Gray dots; popup shows address, parcel, zoning, blight case, and building on record                                                    |
+| Undesignated Blighted Lot     | Gray dots: blighted lots with no reuse recommendation (not bioretention, a park, housing, or a pocket park); popup shows address, parcel, zoning, lot size, blight case, building on record, and brownfield screening |
 | Drainage Report               | Dark blue dots; popup shows address and complaint count                                      |
 | Bioretention Suggested        | Bright green (`#00e676`) dots drawn on top of the gray dots for lots inside or uphill of a drainage report cluster; popup shows the same lot details plus the reason, including flow distance and elevation drop for uphill lots |
 | Flow paths (off by default)   | Blue lines from each uphill lot to where it enters a drainage report cluster                    |
