@@ -131,6 +131,9 @@ def add_flood_zone_layer(map_object):
     features = []
     for zone in sorted({row['fld_zone'] for row in zones}):
         merged = shapely.union_all([shape for shape, row in zip(shapes, zones) if row['fld_zone'] == zone])
+        # Merging can leave stray lines; keep only the areas, so hover text works.
+        merged = shapely.MultiPolygon([part for part in shapely.get_parts(shapely.get_parts(merged))
+                                       if part.geom_type == 'Polygon'])
         latlon = shapely.transform(merged.simplify(FLOOD_ZONE_SIMPLIFY_M), lambda coordinates: np.round(
             np.column_stack(study_area.TO_LATLON.transform(coordinates[:, 0], coordinates[:, 1])), 6))
         features.append({'type': 'Feature', 'geometry': shapely.geometry.mapping(latlon),
