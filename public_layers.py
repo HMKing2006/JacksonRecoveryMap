@@ -1,4 +1,5 @@
-"""Parcels, parks, streets, flood zones, and Census blocks from public map servers, cached in data/.
+"""Parcels, parks, streets, flood zones, Census blocks, and EPA brownfields from public map
+servers, cached in data/.
 
 Each layer is downloaded once and saved to data/<layer>.geojson. Delete a file to
 download that layer again.
@@ -18,13 +19,16 @@ JACKSON_URL = ('https://gis.cmpdd.org/server/rest/services/Hosted/'
                'City_of_Jackson_Feature_Layer/FeatureServer')
 CENSUS_URL = ('https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/'
               'tigerWMS_Census2020/MapServer')
+# Brownfields reported to EPA's Assessment, Cleanup and Redevelopment Exchange System (ACRES).
+EPA_BROWNFIELDS_URL = 'https://geopub.epa.gov/arcgis/rest/services/EMEF/efpoints/MapServer/5'
 
 # "Parks/Open Space" parcels also include a cemetery, utility land, and lodges, so keep public owners.
 PUBLIC_OWNERS = ['CITY OF JACKSON', 'HINDS COUNTY', 'STATE OF MISS', 'U S A']
 
 # Layer name -> (layer URL, filter, id field to sort by, fields to keep)
 LAYERS = {
-    'parcels': (f'{JACKSON_URL}/21', '1=1', 'objectid_12', 'parcel_f,zoneclass,bm_bld_typ'),
+    'parcels': (f'{JACKSON_URL}/21', '1=1', 'objectid_12',
+                'parcel_f,zoneclass,bm_bld_typ,bm_year,lv_use_cod,exlu2019'),
     'park_parcels': (f'{JACKSON_URL}/21', "exlu2019='Parks/Open Space' AND ("
                      + ' OR '.join(f"name1 LIKE '%{owner}%'" for owner in PUBLIC_OWNERS) + ')',
                      'objectid_12', 'parcel_f'),
@@ -34,6 +38,8 @@ LAYERS = {
     'streets': (f'{JACKSON_URL}/23', '1=1', 'objectid', 'class'),
     'flood_zones': (f'{JACKSON_URL}/14', "sfha_tf='T'", 'objectid', 'fld_zone'),
     'census_blocks': (f'{CENSUS_URL}/10', "STATE='28'", 'OBJECTID', 'GEOID,POP100,HU100'),
+    'epa_brownfields': (EPA_BROWNFIELDS_URL, '1=1', 'OBJECTID',
+                        'primary_name,location_address,facility_url'),
 }
 
 

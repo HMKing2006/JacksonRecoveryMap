@@ -30,3 +30,6 @@ MAX_HOUSING_SLOPE_PERCENT = 15
 
 # A blighted lot plotted farther than this from the parcel its ID names is moved onto that parcel.
 MAX_PARCEL_OFFSET_M = 50
+
+# A blighted lot this close to a brownfield EPA has on record is a possible brownfield.
+EPA_SITE_NEAR_M = 50

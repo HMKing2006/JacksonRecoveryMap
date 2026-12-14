@@ -60,4 +60,5 @@ From the [zoning ordinance](https://jacksonms.gov/wp-content/uploads/2026/06/COJ
 - **The zoning map may be out of date.** It appears to be built on 2019 parcels. Confirm zoning with the city.
 - **Some residents aren't counted.** About 6% live in blocks with no residential parcel in the data, such as dorms, or in the Madison County part of Jackson.
 - **Sidewalks, crossings, and park gates aren't modeled.** Any street within 30 m of a park's edge counts as a way in.
-- **Not checked:** utility access, contamination, and distance to a community garden, which the housing principle also asks for. There is no garden data yet.
+- **Not checked:** utility access and distance to a community garden, which the housing principle also asks for. There is no garden data yet.
+- **Contamination is flagged, not filtered.** Popups show each lot's brownfield screening (see [brownfield_plan.md](brownfield_plan.md)), but suggestions don't yet avoid likely brownfields.

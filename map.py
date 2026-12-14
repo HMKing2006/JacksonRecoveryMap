@@ -1,10 +1,11 @@
 """Build map.html: drainage reports, blighted lots, their clusters, suggested uses for lots,
-and schools, parks, and community gardens."""
+possible brownfields, and schools, parks, and community gardens."""
 from html import escape
 from pathlib import Path
 
 import folium
 
+import brownfields
 import clusters
 import flow
 import parcels
@@ -37,12 +38,13 @@ def pin(color, icon):
     return folium.Marker(icon=folium.Icon(color=color, icon=icon, prefix='fa'))
 
 
-def add_point_layer(map_object, label, points, marker):
+def add_point_layer(map_object, label, points, marker, show=True):
     """Add a layer with one marker per point. Each popup lists the point's details.
 
     points: list of (latitude, longitude, details), where details is a dict such as
     {'Address': ..., 'Parcel': ...}. All points in a layer must share the same keys.
     marker: dot(...) or pin(...). Layers with no points are skipped.
+    show: False to start with the layer turned off.
     """
     if not points:
         print(f'{label}: no points, layer skipped')
@@ -55,6 +57,7 @@ def add_point_layer(map_object, label, points, marker):
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': features},
         name=label,
+        show=show,
         marker=marker,
         tooltip=label,
         popup=folium.GeoJsonPopup(fields=list(points[0][2])),
@@ -86,28 +89,38 @@ def bioretention_reason(result):
     return None
 
 
-def lot_details(lot, parcel):
+def lot_details(lot, parcel, brownfield):
     """Popup details shared by every blighted lot layer.
 
     lot, parcel: one pair from parcels.match_to_parcels.
+    brownfield: the lot's result from brownfields.classify.
     """
     row = lot[2]
     return {'Address': row['Address'], 'Parcel': parcel['parcel_f'],
             'Zoning': parcel['zoneclass'].strip() or 'Not recorded',
             'Blight case': row['Action Type'],
-            'Building on record': 'Yes' if parcel['bm_bld_typ'].strip() else 'No'}
+            'Building on record': 'Yes' if parcel['bm_bld_typ'].strip() else 'No',
+            'Brownfield': brownfields.label(brownfield),
+            'Brownfield reason': brownfield['reason']}
 
 
-def add_bioretention_layers(map_object, lots, lot_parcels, flow_results):
+def liner_note(brownfield):
+    """Whether bioretention on a lot needs an impermeable liner to keep pollution out of groundwater."""
+    return {'likely': 'Use an impermeable liner (likely brownfield)',
+            'possible': 'Test the soil; use an impermeable liner if contaminated'
+            }.get(brownfield['tier'], 'Not indicated by records')
+
+
+def add_bioretention_layers(map_object, lots, lot_parcels, flow_results, lot_brownfields):
     """Mark lots inside or uphill of a drainage report cluster, and draw the uphill lots' flow paths."""
-    suggested = [(lot, parcel, result) for lot, parcel, result in zip(lots, lot_parcels, flow_results)
-                 if bioretention_reason(result)]
+    suggested = [(lot, parcel, result, brownfield) for lot, parcel, result, brownfield
+                 in zip(lots, lot_parcels, flow_results, lot_brownfields) if bioretention_reason(result)]
 
     paths = [{'type': 'Feature', 'properties': {},
               'geometry': {'type': 'LineString',
                            'coordinates': [[round(longitude, 6), round(latitude, 6)] for
                                            latitude, longitude in flow.path_to_latlon(result['path'])]}}
-             for _, _, result in suggested if result['drains_to_flood_cluster']]
+             for _, _, result, _ in suggested if result['drains_to_flood_cluster']]
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': paths},
         name='Flow Paths', show=False,
@@ -115,15 +128,19 @@ def add_bioretention_layers(map_object, lots, lot_parcels, flow_results):
     ).add_to(map_object)
 
     add_point_layer(map_object, 'Bioretention Suggested', [
-        (*lot[:2], {**lot_details(lot, parcel), 'Reason': bioretention_reason(result)})
-        for lot, parcel, result in suggested], dot('#00e676'))
+        (*lot[:2], {**lot_details(lot, parcel, brownfield), 'Reason': bioretention_reason(result),
+                    'Liner': liner_note(brownfield)})
+        for lot, parcel, result, brownfield in suggested], dot('#00e676'))
 
 
-def add_park_and_housing_layers(map_object, lots, lot_parcels, priority_parks, housing_lots):
+def add_park_and_housing_layers(map_object, lots, lot_parcels, lot_brownfields, priority_parks,
+                                housing_lots):
     """Mark priority park sites, with and without a rain garden, and lots for housing or a park."""
+    def details(index):
+        return lot_details(lots[index], lot_parcels[index], lot_brownfields[index])
+
     add_point_layer(map_object, 'Housing or Park Suggested', [
-        (*lots[index][:2], lot_details(lots[index], lot_parcels[index]))
-        for index in housing_lots], dot('#db2777'))
+        (*lots[index][:2], details(index)) for index in housing_lots], dot('#db2777'))
     for label, rain_garden, marker in [
             ('Priority Park Site', False, pin('orange', 'star')),
             ('Priority Park Site with Rain Garden', True, pin('blue', 'droplet'))]:
@@ -131,8 +148,24 @@ def add_park_and_housing_layers(map_object, lots, lot_parcels, priority_parks, h
             (*lots[park['index']][:2],
              {'Priority': f"{park['rank']} of {len(priority_parks)}",
               'Residents newly within a 5 minute walk': park['residents'],
-              **lot_details(lots[park['index']], lot_parcels[park['index']])})
+              **details(park['index']),
+              **({'Liner': liner_note(lot_brownfields[park['index']])} if rain_garden else {})})
             for park in priority_parks if park['rain_garden'] == rain_garden], marker)
+
+
+def add_brownfield_layers(map_object, lots, lot_parcels, lot_brownfields):
+    """Mark likely and possible brownfields among the lots, and the brownfields EPA has on record."""
+    for label, tier, marker, show in [
+            ('Likely Brownfield', 'likely', pin('darkred', 'industry'), True),
+            ('Possible Brownfield', 'possible', dot('#a16207'), False)]:
+        add_point_layer(map_object, label, [
+            (*lot[:2], lot_details(lot, parcel, brownfield))
+            for lot, parcel, brownfield in zip(lots, lot_parcels, lot_brownfields)
+            if brownfield['tier'] == tier], marker, show)
+    add_point_layer(map_object, 'EPA Reported Brownfield', [
+        (latitude, longitude, {'Name': site['primary_name'], 'Address': site['location_address'],
+                               'EPA record': site['facility_url']})
+        for latitude, longitude, site in brownfields.load_epa_sites()], pin('black', 'flag'))
 
 
 def main():
@@ -158,6 +191,11 @@ def main():
     print(f'Bioretention suggested for {inside_count + uphill_count} blighted lots: '
           f'{inside_count} inside a drainage report cluster, {uphill_count} draining into one '
           f'within {MAX_FLOW_DISTANCE_M} m')
+    lot_brownfields = brownfields.classify(blighted_lots, lot_parcels)
+    brownfields.write_lot_brownfields_csv(blighted_lots, lot_parcels, lot_brownfields)
+    tiers = [brownfield['tier'] for brownfield in lot_brownfields]
+    print(f"Brownfields among blighted lots: {tiers.count('likely')} likely, "
+          f"{tiers.count('possible')} possible")
     priority_parks, housing_lots = parks.suggest_uses(
         blighted_lots, lot_parcels,
         [bioretention_reason(result) is not None for result in flow_results], parcel_layer)
@@ -174,13 +212,16 @@ def main():
     add_cluster_layer(m, clusters.outlines_to_geojson(blight_outlines, blight_details),
                       'Blighted Lot Clusters', '#ea580c', {'lots': 'Blighted lots'})
     add_point_layer(m, 'Blighted Lot', [
-        (*lot[:2], lot_details(lot, parcel))
-        for lot, parcel in zip(blighted_lots, lot_parcels)], dot('#6b7280'))
+        (*lot[:2], lot_details(lot, parcel, brownfield))
+        for lot, parcel, brownfield in zip(blighted_lots, lot_parcels, lot_brownfields)],
+        dot('#6b7280'))
     add_point_layer(m, 'Drainage Report', [
         (latitude, longitude, {'Address': row['Address'], 'Complaints': row['Total_Complaints']})
         for latitude, longitude, row in drainage_reports], dot('#1e3a8a'))
-    add_bioretention_layers(m, blighted_lots, lot_parcels, flow_results)
-    add_park_and_housing_layers(m, blighted_lots, lot_parcels, priority_parks, housing_lots)
+    add_bioretention_layers(m, blighted_lots, lot_parcels, flow_results, lot_brownfields)
+    add_park_and_housing_layers(m, blighted_lots, lot_parcels, lot_brownfields, priority_parks,
+                                housing_lots)
+    add_brownfield_layers(m, blighted_lots, lot_parcels, lot_brownfields)
     for place_type, (label, color, icon) in PLACE_LAYERS.items():
         add_point_layer(m, label, [
             (latitude, longitude, {'Name': row['name']})
