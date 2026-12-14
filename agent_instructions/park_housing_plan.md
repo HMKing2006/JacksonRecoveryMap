@@ -8,7 +8,7 @@ Supports **Priority 2: Community Amenities** (a 5 minute walk to a park) and **P
 
 | Layer                               | Look              | Meaning                                                                                   |
 | ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
-| Priority Park Site                  | Green star pin    | One of the 50 lots that together bring the most residents within a 5 minute walk of a park |
+| Priority Park Site                  | Green star pin    | One of the 100 lots that together bring the most residents within a 5 minute walk of a park |
 | Priority Park Site with Rain Garden | Blue droplet pin  | The same, on a lot also marked Bioretention Suggested                                     |
 | Housing or Park Suggested           | Orange dot        | Another lot of at least 5,000 sq ft that suits housing and is within a 5 minute walk of an existing or priority park |
 | Pocket Park Suggested               | Aqua dot          | A lot that passes every housing check but is under 5,000 sq ft                            |
@@ -22,7 +22,7 @@ Popups on every blighted lot layer, including Undesignated Blighted Lot and Bior
 | Candidate lots        | Priority parks: **the 300 blighted lots with no building on record**, so none needs a teardown. Housing: all 3,210 |
 | 5 minute walk         | **400 m along streets**, not a straight line; interstates and ramps don't count                     |
 | Choosing sites        | **Most new residents first**, one lot at a time                                                     |
-| Number of sites       | **50** (`PRIORITY_PARK_COUNT`)                                                                      |
+| Number of sites       | **100** (`PRIORITY_PARK_COUNT`); raised from 50                                                     |
 | Housing lot size      | **At least 5,000 sq ft** (`MIN_HOUSING_LOT_SQFT`), measured from the parcel outline. Smaller lots that pass every other housing check are suggested for pocket parks |
 | Bioretention lots     | Can be priority parks, with a rain garden. Otherwise they stay Bioretention Suggested, not housing  |
 
@@ -52,10 +52,11 @@ From the [zoning ordinance](https://jacksonms.gov/wp-content/uploads/2026/06/COJ
 
 ## Results
 
-- The 50 sites raise residents within a 5 minute walk of a park from **12.7% to 21.6%**, about 12,800 more people. The first site adds 572 and the 50th adds 163.
-- 41 of the 50 include a rain garden. None has a building on record.
-- 184 other lots are marked Housing or Park Suggested, and 23 more, from 1,891 to 4,940 sq ft, are marked Pocket Park Suggested. 187 of the 3,210 blighted lots are under 5,000 sq ft.
-- 15 of the 23 pocket park lots have a building on record, so they would need a teardown, unlike priority park sites. 7 are possible brownfields.
+- The 100 sites raise residents within a 5 minute walk of a park from **12.7% to 25.8%**, about 18,750 more people. The first site adds 572, the 50th adds 163, and the 100th adds 74.
+- Returns shrink: the first 50 sites reach about 12,800 people (to 21.6%), and the next 50 add about 5,950.
+- 78 of the 100 include a rain garden. None has a building on record.
+- 240 other lots are marked Housing or Park Suggested, and 25 more, from 1,891 to 4,940 sq ft, are marked Pocket Park Suggested. 187 of the 3,210 blighted lots are under 5,000 sq ft. More priority parks put more lots within a walk of a park, so housing rose from 184 with 50 sites.
+- 17 of the 25 pocket park lots have a building on record, so they would need a teardown, unlike priority park sites. 7 are possible brownfields.
 - Before FEMA flood zones became a bioretention target, 362 lots were Housing or Park Suggested and 35 were Pocket Park Suggested. Lots that drain into a FEMA zone are now Bioretention Suggested instead.
 - Before parks were kept off lots with buildings, the 50 sites reached 27.4% (about 21,100 more people), but 44 of them needed a teardown.
 
