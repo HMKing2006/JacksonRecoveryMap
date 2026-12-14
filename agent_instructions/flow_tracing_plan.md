@@ -122,6 +122,7 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 
 | Layer                         | Look                                                                                         |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
+| FEMA Flood Zones (off by default) | Pale blue shading with a dashed edge for the 100-year floodplain (zones AE and A), merged by zone and simplified to within 5 m; hover shows the zone and what it means |
 | Drainage report clusters         | Blue shading 100 m around clustered addresses; tooltip shows complaints and addresses        |
 | Blighted lot clusters (off by default) | Gray shading 100 m around clustered lots; tooltip shows the number of lots           |
 | Undesignated Blighted Lot     | Gray dots: blighted lots with no reuse recommendation (not bioretention, a park, housing, or a pocket park); popup shows address, parcel, zoning, lot size, blight case, building on record, and brownfield screening |

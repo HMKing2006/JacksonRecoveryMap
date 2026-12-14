@@ -4,6 +4,8 @@ from html import escape
 from pathlib import Path
 
 import folium
+import numpy as np
+import shapely
 
 import brownfields
 import clusters
@@ -12,6 +14,7 @@ import parcels
 import parks
 import places
 import public_layers
+import study_area
 from points import load_points
 from settings import MAX_FLOW_DISTANCE_M
 
@@ -27,6 +30,7 @@ DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address
 # colors (blue, orange, aqua) and the solid pin colors (green, blue, red) each pass a
 # color-blind check for markers that can sit side by side; anything else differs by shape.
 BLUE = '#257de0'
+LIGHT_BLUE = '#84b9f3'  # FEMA flood zones: paler, with a dashed edge, under everything else
 NAVY = '#0e3d7e'  # drainage reports: darker and smaller than the bioretention dots
 FLOW_BLUE = '#1757ac'
 GREEN = '#008a17'
@@ -34,6 +38,13 @@ AQUA = '#00b894'
 ORANGE = '#f47230'
 RED = '#ec4647'
 GRAY = '#666666'
+
+# FEMA zone -> what it means, for hover text. Both are the "100-year" floodplain.
+FLOOD_ZONE_MEANINGS = {
+    'AE': '1% chance of flooding each year (100-year floodplain), with a set flood height',
+    'A': '1% chance of flooding each year (100-year floodplain), flood height not set'}
+# Flood zone outlines are simplified to within this many meters, to keep map.html small.
+FLOOD_ZONE_SIMPLIFY_M = 5
 
 # OpenStreetMap place type -> (layer name, color, Font Awesome icon, shown when the map opens)
 PLACE_LAYERS = {'schools': ('Schools', GRAY, 'school', False),
@@ -111,6 +122,26 @@ def add_cluster_layer(map_object, geojson, label, color, tooltip_fields, show=Tr
                                         'fillColor': color, 'fillOpacity': 0.35},
         tooltip=folium.GeoJsonTooltip(fields=list(tooltip_fields),
                                       aliases=list(tooltip_fields.values())),
+    ).add_to(map_object)
+
+
+def add_flood_zone_layer(map_object):
+    """Shade FEMA special flood hazard areas, merged by zone and simplified to keep the page small."""
+    shapes, zones = public_layers.load_layer('flood_zones')
+    features = []
+    for zone in sorted({row['fld_zone'] for row in zones}):
+        merged = shapely.union_all([shape for shape, row in zip(shapes, zones) if row['fld_zone'] == zone])
+        latlon = shapely.transform(merged.simplify(FLOOD_ZONE_SIMPLIFY_M), lambda coordinates: np.round(
+            np.column_stack(study_area.TO_LATLON.transform(coordinates[:, 0], coordinates[:, 1])), 6))
+        features.append({'type': 'Feature', 'geometry': shapely.geometry.mapping(latlon),
+                         'properties': {'zone': f'Zone {zone}',
+                                        'meaning': FLOOD_ZONE_MEANINGS.get(zone, '')}})
+    folium.GeoJson(
+        {'type': 'FeatureCollection', 'features': features},
+        name='FEMA Flood Zones', show=False,
+        style_function=lambda feature: {'color': FLOW_BLUE, 'weight': 1, 'dashArray': '4 3',
+                                        'fillColor': LIGHT_BLUE, 'fillOpacity': 0.3},
+        tooltip=folium.GeoJsonTooltip(fields=['zone', 'meaning'], aliases=['FEMA flood zone', 'Means']),
     ).add_to(map_object)
 
 
@@ -220,7 +251,9 @@ def legend_html():
 
     area = swatch(f'width:14px;height:10px;background:{BLUE}59;border:1px solid {BLUE}')
     groups = {
-        'Water': [(area, 'Drainage Report Clusters'), (dot_swatch(NAVY, 8), 'Drainage Report'),
+        'Water': [(swatch(f'width:14px;height:10px;background:{LIGHT_BLUE}4d;'
+                          f'border:1px dashed {FLOW_BLUE}'), 'FEMA Flood Zones'),
+                  (area, 'Drainage Report Clusters'), (dot_swatch(NAVY, 8), 'Drainage Report'),
                   (swatch(f'width:16px;height:3px;background:{FLOW_BLUE}'), 'Flow Paths'),
                   (dot_swatch(BLUE), 'Bioretention Suggested')],
         'Parks': [(pin_swatch(GREEN, 'star'), 'Priority Park Site'),
@@ -301,6 +334,7 @@ def main():
     jackson_coords = [32.2988, -90.1848]
     m = folium.Map(location=jackson_coords, zoom_start=12, tiles=None, prefer_canvas=True)
     folium.TileLayer('OpenStreetMap', control=False).add_to(m)
+    add_flood_zone_layer(m)
     flood_details = [{'complaints': sum(complaint_counts[index] for index in cluster),
                       'addresses': len(cluster)} for cluster in flood_clusters]
     add_cluster_layer(m, clusters.outlines_to_geojson(flood_outlines, flood_details),
