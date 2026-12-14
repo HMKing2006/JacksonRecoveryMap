@@ -3,7 +3,8 @@
 Priority park sites are picked one at a time. Each pick is the lot that puts the most
 residents within a 5 minute walk of a park for the first time, so the list is ranked and
 can be cut off at any budget. Other lots are suggested for housing or a park when they
-suit housing and have a park, existing or priority, within the same walk.
+suit housing and have a park, existing or priority, within the same walk. Lots that pass
+every housing check but are too small for a house are suggested for pocket parks.
 """
 from collections import defaultdict
 
@@ -95,13 +96,15 @@ def slope_percent(elevations, latitude, longitude):
     return float(np.hypot(rise_x, rise_y)) / (2 * DEM_CELL_M) * 100
 
 
-def suggest_uses(lots, lot_parcels, needs_bioretention, parcel_layer):
-    """Return (priority parks, indexes of lots suggested for housing or a park).
+def suggest_uses(lots, lot_parcels, lot_sqft, needs_bioretention, parcel_layer):
+    """Return (priority parks, indexes of lots suggested for housing or a park, indexes of
+    lots suggested for pocket parks).
 
     Priority parks are dicts, best first, with the lot's index, its rank, the residents newly
     served, and whether to include a rain garden.
 
     lots, lot_parcels: from parcels.match_to_parcels.
+    lot_sqft: each lot's area in square feet, from parcels.area_sqft.
     needs_bioretention: True for each lot where bioretention is suggested.
     """
     locations = study_area.latlon_to_meters([lot[:2] for lot in lots])
@@ -124,20 +127,21 @@ def suggest_uses(lots, lot_parcels, needs_bioretention, parcel_layer):
     near_park = (network.near_shapes(locations, existing_parks)
                  | (network.reachable(locations[park_indexes], locations).sum(axis=0).A1 > 0))
     flooded = parcels.in_flood_zone(locations)
-    lot_sqft = parcels.area_sqft(lot_parcels, parcel_layer)
     elevations = flow.read_elevations()
-    housing = [
+    suits_housing = [
         index for index, parcel in enumerate(lot_parcels)
         if parcel['zoneclass'] in parcels.HOUSING_ZONES and near_park[index]
-        and lot_sqft[index] >= MIN_HOUSING_LOT_SQFT
         and not flooded[index] and not needs_bioretention[index]
         and slope_percent(elevations, *lots[index][:2]) <= MAX_HOUSING_SLOPE_PERCENT
         and parcel['parcel_f'] not in park_ids]
+    housing = [index for index in suits_housing if lot_sqft[index] >= MIN_HOUSING_LOT_SQFT]
+    pocket_parks = [index for index in suits_housing if lot_sqft[index] < MIN_HOUSING_LOT_SQFT]
 
     before = residents[served].sum() / residents.sum()
     after = before + sum(gain for _, gain in picks) / residents.sum()
     rain_gardens = sum(park['rain_garden'] for park in priority)
     print(f'{len(priority)} priority park sites, {rain_gardens} with a rain garden, raise residents '
           f'within a 5 minute walk of a park from {before:.1%} to {after:.1%}')
-    print(f'Housing or park suggested for {len(housing)} other blighted lots')
-    return priority, housing
+    print(f'Housing or park suggested for {len(housing)} other blighted lots, and pocket parks '
+          f'for {len(pocket_parks)} lots under {MIN_HOUSING_LOT_SQFT:,} sq ft')
+    return priority, housing, pocket_parks

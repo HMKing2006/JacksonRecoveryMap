@@ -89,15 +89,17 @@ def bioretention_reason(result):
     return None
 
 
-def lot_details(lot, parcel, brownfield):
+def lot_details(lot, parcel, brownfield, sqft):
     """Popup details shared by every blighted lot layer.
 
     lot, parcel: one pair from parcels.match_to_parcels.
     brownfield: the lot's result from brownfields.classify.
+    sqft: the lot's area in square feet, from parcels.area_sqft.
     """
     row = lot[2]
     return {'Address': row['Address'], 'Parcel': parcel['parcel_f'],
             'Zoning': parcel['zoneclass'].strip() or 'Not recorded',
+            'Lot size': f'{sqft:,.0f} sq ft',
             'Blight case': row['Action Type'],
             'Building on record': 'Yes' if parcel['bm_bld_typ'].strip() else 'No',
             'Brownfield': brownfields.label(brownfield),
@@ -111,16 +113,18 @@ def liner_note(brownfield):
             }.get(brownfield['tier'], 'Not indicated by records')
 
 
-def add_bioretention_layers(map_object, lots, lot_parcels, flow_results, lot_brownfields):
-    """Mark lots inside or uphill of a drainage report cluster, and draw the uphill lots' flow paths."""
-    suggested = [(lot, parcel, result, brownfield) for lot, parcel, result, brownfield
-                 in zip(lots, lot_parcels, flow_results, lot_brownfields) if bioretention_reason(result)]
+def add_bioretention_layers(map_object, lots, lot_popups, flow_results, lot_brownfields):
+    """Mark lots inside or uphill of a drainage report cluster, and draw the uphill lots' flow paths.
+
+    lot_popups: lot_details for each lot.
+    """
+    suggested = [index for index, result in enumerate(flow_results) if bioretention_reason(result)]
 
     paths = [{'type': 'Feature', 'properties': {},
               'geometry': {'type': 'LineString',
                            'coordinates': [[round(longitude, 6), round(latitude, 6)] for
-                                           latitude, longitude in flow.path_to_latlon(result['path'])]}}
-             for _, _, result, _ in suggested if result['drains_to_flood_cluster']]
+                                           latitude, longitude in flow.path_to_latlon(flow_results[index]['path'])]}}
+             for index in suggested if flow_results[index]['drains_to_flood_cluster']]
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': paths},
         name='Flow Paths', show=False,
@@ -128,19 +132,19 @@ def add_bioretention_layers(map_object, lots, lot_parcels, flow_results, lot_bro
     ).add_to(map_object)
 
     add_point_layer(map_object, 'Bioretention Suggested', [
-        (*lot[:2], {**lot_details(lot, parcel, brownfield), 'Reason': bioretention_reason(result),
-                    'Liner': liner_note(brownfield)})
-        for lot, parcel, result, brownfield in suggested], dot('#00e676'))
+        (*lots[index][:2], {**lot_popups[index], 'Reason': bioretention_reason(flow_results[index]),
+                            'Liner': liner_note(lot_brownfields[index])})
+        for index in suggested], dot('#00e676'))
 
 
-def add_park_and_housing_layers(map_object, lots, lot_parcels, lot_brownfields, priority_parks,
-                                housing_lots):
-    """Mark priority park sites, with and without a rain garden, and lots for housing or a park."""
-    def details(index):
-        return lot_details(lots[index], lot_parcels[index], lot_brownfields[index])
-
+def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, priority_parks,
+                                housing_lots, pocket_parks):
+    """Mark priority park sites, with and without a rain garden, lots for housing or a park,
+    and lots too small for housing that suit a pocket park."""
     add_point_layer(map_object, 'Housing or Park Suggested', [
-        (*lots[index][:2], details(index)) for index in housing_lots], dot('#db2777'))
+        (*lots[index][:2], lot_popups[index]) for index in housing_lots], dot('#db2777'))
+    add_point_layer(map_object, 'Pocket Park Suggested', [
+        (*lots[index][:2], lot_popups[index]) for index in pocket_parks], dot('#0d9488'))
     for label, rain_garden, marker in [
             ('Priority Park Site', False, pin('orange', 'star')),
             ('Priority Park Site with Rain Garden', True, pin('blue', 'droplet'))]:
@@ -148,19 +152,18 @@ def add_park_and_housing_layers(map_object, lots, lot_parcels, lot_brownfields, 
             (*lots[park['index']][:2],
              {'Priority': f"{park['rank']} of {len(priority_parks)}",
               'Residents newly within a 5 minute walk': park['residents'],
-              **details(park['index']),
+              **lot_popups[park['index']],
               **({'Liner': liner_note(lot_brownfields[park['index']])} if rain_garden else {})})
             for park in priority_parks if park['rain_garden'] == rain_garden], marker)
 
 
-def add_brownfield_layers(map_object, lots, lot_parcels, lot_brownfields):
+def add_brownfield_layers(map_object, lots, lot_popups, lot_brownfields):
     """Mark likely and possible brownfields among the lots, and the brownfields EPA has on record."""
     for label, tier, marker, show in [
             ('Likely Brownfield', 'likely', pin('darkred', 'industry'), True),
             ('Possible Brownfield', 'possible', dot('#a16207'), False)]:
         add_point_layer(map_object, label, [
-            (*lot[:2], lot_details(lot, parcel, brownfield))
-            for lot, parcel, brownfield in zip(lots, lot_parcels, lot_brownfields)
+            (*lot[:2], popup) for lot, popup, brownfield in zip(lots, lot_popups, lot_brownfields)
             if brownfield['tier'] == tier], marker, show)
     add_point_layer(map_object, 'EPA Reported Brownfield', [
         (latitude, longitude, {'Name': site['primary_name'], 'Address': site['location_address'],
@@ -196,9 +199,12 @@ def main():
     tiers = [brownfield['tier'] for brownfield in lot_brownfields]
     print(f"Brownfields among blighted lots: {tiers.count('likely')} likely, "
           f"{tiers.count('possible')} possible")
-    priority_parks, housing_lots = parks.suggest_uses(
-        blighted_lots, lot_parcels,
+    lot_sqft = parcels.area_sqft(lot_parcels, parcel_layer)
+    priority_parks, housing_lots, pocket_parks = parks.suggest_uses(
+        blighted_lots, lot_parcels, lot_sqft,
         [bioretention_reason(result) is not None for result in flow_results], parcel_layer)
+    lot_popups = [lot_details(*details) for details in
+                  zip(blighted_lots, lot_parcels, lot_brownfields, lot_sqft)]
 
     jackson_coords = [32.2988, -90.1848]
     m = folium.Map(location=jackson_coords, zoom_start=12, tiles=None, prefer_canvas=True)
@@ -212,16 +218,14 @@ def main():
     add_cluster_layer(m, clusters.outlines_to_geojson(blight_outlines, blight_details),
                       'Blighted Lot Clusters', '#ea580c', {'lots': 'Blighted lots'})
     add_point_layer(m, 'Blighted Lot', [
-        (*lot[:2], lot_details(lot, parcel, brownfield))
-        for lot, parcel, brownfield in zip(blighted_lots, lot_parcels, lot_brownfields)],
-        dot('#6b7280'))
+        (*lot[:2], popup) for lot, popup in zip(blighted_lots, lot_popups)], dot('#6b7280'))
     add_point_layer(m, 'Drainage Report', [
         (latitude, longitude, {'Address': row['Address'], 'Complaints': row['Total_Complaints']})
         for latitude, longitude, row in drainage_reports], dot('#1e3a8a'))
-    add_bioretention_layers(m, blighted_lots, lot_parcels, flow_results, lot_brownfields)
-    add_park_and_housing_layers(m, blighted_lots, lot_parcels, lot_brownfields, priority_parks,
-                                housing_lots)
-    add_brownfield_layers(m, blighted_lots, lot_parcels, lot_brownfields)
+    add_bioretention_layers(m, blighted_lots, lot_popups, flow_results, lot_brownfields)
+    add_park_and_housing_layers(m, blighted_lots, lot_popups, lot_brownfields, priority_parks,
+                                housing_lots, pocket_parks)
+    add_brownfield_layers(m, blighted_lots, lot_popups, lot_brownfields)
     for place_type, (label, color, icon) in PLACE_LAYERS.items():
         add_point_layer(m, label, [
             (latitude, longitude, {'Name': row['name']})
