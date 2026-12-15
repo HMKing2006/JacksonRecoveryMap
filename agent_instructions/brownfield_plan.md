@@ -56,7 +56,7 @@ The county land use codes follow the Standard Land Use Coding Manual. Each code 
 - **890 possible brownfields**: 867 have a trash and debris case, 41 have a public or commercial building from before 1978, and 6 are within 50 m of an EPA reported brownfield. Some lots have more than one sign.
 - **2,030 other lots** have a pre-1978 building and get the lead and asbestos note.
 - **82 EPA reported brownfields** are in the study area. None is on a blighted lot's parcel.
-- Of the 2,491 Bioretention Suggested lots, 22 are likely and 680 are possible brownfields, so their popups carry a liner note. None of the 78 priority parks with a rain garden is a likely brownfield, and 11 are possible.
+- Of the 2,491 Bioretention Suggested lots, 22 are likely and 680 are possible brownfields, so their popups carry a liner note. None of the 34 priority parks with a rain garden is a likely brownfield, and 6 are possible.
 
 ## Known limitations
 

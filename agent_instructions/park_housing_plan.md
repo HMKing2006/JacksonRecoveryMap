@@ -2,31 +2,31 @@
 
 > **Status: built.** Run `.venv/bin/python map.py` to rebuild `map.html`. The first run downloads about 70 MB of map layers into `data/` and takes about 2 minutes; later runs take about 12 seconds.
 
-Supports **Priority 2: Community Amenities** (a 5 minute walk to a park) and **Priority 3: Infill Housing** in *Land Reuse Principles – Draft 1*. See [flow_tracing_plan.md](flow_tracing_plan.md) for the bioretention layers.
+Supports **Priority 2: Community Amenities** (parks within walking distance) and **Priority 3: Infill Housing** in *Land Reuse Principles – Draft 1*. See [flow_tracing_plan.md](flow_tracing_plan.md) for the bioretention layers.
 
 ## What it does
 
 | Layer                               | Look              | Meaning                                                                                   |
 | ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
-| Priority Park Site                  | Green star pin    | One of the 100 lots that together bring the most residents within a 5 minute walk of a park |
+| Priority Park Site                  | Green star pin    | One of the 40 lots that together bring the most residents within a 10 minute walk of a park |
 | Priority Park Site with Rain Garden | Blue droplet pin  | The same, on a lot also marked Bioretention Suggested                                     |
-| Housing or Park Suggested           | Orange dot        | Another lot of at least 5,000 sq ft that suits housing and is within a 5 minute walk of an existing or priority park |
+| Housing or Park Suggested           | Orange dot        | Another lot of at least 5,000 sq ft that suits housing and is within a 10 minute walk of an existing or priority park |
 | Pocket Park Suggested               | Aqua dot          | A lot that passes every housing check but is under 5,000 sq ft                            |
 
-Popups on every blighted lot layer, including Undesignated Blighted Lot and Bioretention Suggested, start with the lot's **Suggested use** and **Why**, then show the address, parcel, zoning, lot size, blight case type, and whether there is a building on record. Each lot gets one use, in this order: priority park site (with or without a rain garden), bioretention, housing or park, pocket park, or "None yet". For a priority site, Why gives its rank and the residents it newly serves. For "None yet", Why lists the housing checks the lot fails, such as "no park is within a 5 minute walk".
+Popups on every blighted lot layer, including Undesignated Blighted Lot and Bioretention Suggested, start with the lot's **Suggested use** and **Why**, then show the address, parcel, zoning, lot size, blight case type, and whether there is a building on record. Each lot gets one use, in this order: priority park site (with or without a rain garden), bioretention, housing or park, pocket park, or "None yet". For a priority site, Why gives its rank and the residents it newly serves. For "None yet", Why lists the housing checks the lot fails, such as "no park is within a 10 minute walk".
 
 ## Decisions
 
 | Decision              | Choice                                                                                              |
 | --------------------- | --------------------------------------------------------------------------------------------------- |
 | Candidate lots        | Priority parks: **the 300 blighted lots with no building on record**, so none needs a teardown. Housing: all 3,210 |
-| 5 minute walk         | **400 m along streets**, not a straight line; interstates and ramps don't count                     |
+| 10 minute walk        | **800 m along streets** (`WALK_DISTANCE_M`), not a straight line; interstates and ramps don't count. Used for both park sites and housing. It was 5 minutes (400 m), the nearest-park goal in the project notes |
 | Choosing sites        | **Most new residents first**, one lot at a time                                                     |
-| Number of sites       | **100** (`PRIORITY_PARK_COUNT`); raised from 50                                                     |
+| Number of sites       | **40** (`PRIORITY_PARK_COUNT`); was 50, then 100                                                    |
 | Housing lot size      | **At least 5,000 sq ft** (`MIN_HOUSING_LOT_SQFT`), measured from the parcel outline. Smaller lots that pass every other housing check are suggested for pocket parks |
 | Bioretention lots     | Can be priority parks, with a rain garden. Otherwise they stay Bioretention Suggested, not housing  |
 
-**Why not k-means?** K-means finds the middle of groups of homes, not the lots that reach the most homes. In a test on the blighted and vacant lot lists, 50 k-means sites served 3,655 new homes, and 50 sites picked by coverage served 7,531. Covering every home isn't possible either: 23% of unserved homes had no listed lot within a 400 m walk.
+**Why not k-means?** K-means finds the middle of groups of homes, not the lots that reach the most homes. In a test on the blighted and vacant lot lists, 50 k-means sites served 3,655 new homes, and 50 sites picked by coverage served 7,531. Covering every home isn't possible either: 23% of unserved homes had no listed lot within a 400 m walk. This test used a 5 minute walk.
 
 ## Method
 
@@ -40,7 +40,7 @@ Popups on every blighted lot layer, including Undesignated Blighted Lot and Bior
    - is outside FEMA special flood hazard areas
    - has a slope of 15% or less
    - is not marked Bioretention Suggested
-   - is within a walk of an existing or priority park
+   - is within a 10 minute walk of an existing or priority park
 
 ### Zoning
 
@@ -52,17 +52,31 @@ From the [zoning ordinance](https://jacksonms.gov/wp-content/uploads/2026/06/COJ
 
 ## Results
 
-- The 100 sites raise residents within a 5 minute walk of a park from **12.7% to 25.8%**, about 18,750 more people. The first site adds 572, the 50th adds 163, and the 100th adds 74.
-- Returns shrink: the first 50 sites reach about 12,800 people (to 21.6%), and the next 50 add about 5,950.
-- 78 of the 100 include a rain garden. None has a building on record.
-- 240 other lots are marked Housing or Park Suggested, and 25 more, from 1,891 to 4,940 sq ft, are marked Pocket Park Suggested. 187 of the 3,210 blighted lots are under 5,000 sq ft. More priority parks put more lots within a walk of a park, so housing rose from 184 with 50 sites.
-- 17 of the 25 pocket park lots have a building on record, so they would need a teardown, unlike priority park sites. 7 are possible brownfields.
+- The 40 sites raise residents within a 10 minute walk of a park from **30.7% to 50.7%**, about 28,800 more people. The first site adds 1,659, the 10th adds 969, and the 40th adds 356.
+- **No other set of 40 candidate lots reaches more people.** Picking one site at a time can fall short of the best set, so the result was checked with an exact solver, which found the same total.
+- The ceiling is 55.4%: that is the share served if all 284 candidate lots (no building on record, zoned for a park) became parks.
+- 34 of the 40 include a rain garden. None has a building on record. 7 are possible brownfields and none is likely.
+- 35 of the 40 were also among the earlier 100 sites.
+- 417 other lots are marked Housing or Park Suggested, and 40 more, from 1,780 to 4,955 sq ft, are marked Pocket Park Suggested. 187 of the 3,210 blighted lots are under 5,000 sq ft. A 10 minute walk lets in far more lots than a 5 minute one, which would give 158 housing lots and 15 pocket parks.
+- 30 of the 40 pocket park lots have a building on record, so they would need a teardown, unlike priority park sites. 8 are possible brownfields.
+
+How the choice of sites compares, as the share of residents within a walk of a park:
+
+| Sites | 5 minute walk | 10 minute walk |
+| --- | --- | --- |
+| Existing parks only | 12.7% | 30.7% |
+| 30 sites picked for a 10 minute walk | 16.9% | 47.9% |
+| **40 sites picked for a 10 minute walk (now)** | 18.2% | **50.7%** |
+| 40 sites picked for a 5 minute walk | 20.4% | 43.9% |
+| 100 sites picked for a 5 minute walk (before) | 25.8% | 54.1% |
+
+Earlier versions:
 - Before FEMA flood zones became a bioretention target, 362 lots were Housing or Park Suggested and 35 were Pocket Park Suggested. Lots that drain into a FEMA zone are now Bioretention Suggested instead.
-- Before parks were kept off lots with buildings, the 50 sites reached 27.4% (about 21,100 more people), but 44 of them needed a teardown.
+- Before parks were kept off lots with buildings, 50 sites picked for a 5 minute walk reached 27.4% (about 21,100 more people), but 44 of them needed a teardown.
 
 ## Known limitations
 
-- **Blighted does not mean vacant.** County records show a building on 2,910 of the 3,210 lots, and some may be occupied. Priority parks avoid these, but county records can be out of date, so a lot may have been built on or cleared since. Four of the 50 priority sites are on the list for a vehicle case. Check occupancy and ownership before proposing any site.
+- **Blighted does not mean vacant.** County records show a building on 2,910 of the 3,210 lots, and some may be occupied. Priority parks avoid these, but county records can be out of date, so a lot may have been built on or cleared since. Four of the 40 priority sites are on the list for a vehicle case. Check occupancy and ownership before proposing any site.
 - **The zoning map may be out of date.** It appears to be built on 2019 parcels. Confirm zoning with the city.
 - **Some residents aren't counted.** About 6% live in blocks with no residential parcel in the data, such as dorms, or in the Madison County part of Jackson.
 - **Sidewalks, crossings, and park gates aren't modeled.** Any street within 30 m of a park's edge counts as a way in.

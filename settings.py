@@ -24,7 +24,7 @@ MAX_FLOW_DISTANCE_M = 500
 WALK_DISTANCE_M = 800
 
 # How many priority park sites to pick, best first.
-PRIORITY_PARK_COUNT = 100
+PRIORITY_PARK_COUNT = 40
 
 # Steepest ground suitable for housing, as percent grade.
 MAX_HOUSING_SLOPE_PERCENT = 15
