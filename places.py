@@ -55,10 +55,12 @@ def fetch_elements(query):
 def download_places(place_type, cache_path):
     """Save one place type's names and center points to a CSV."""
     print(f'Downloading {place_type} from OpenStreetMap')
+    # Download before opening the file, so a failure doesn't leave an empty cache behind.
+    elements = fetch_elements(overpass_query(PLACE_TAGS[place_type]))
     with cache_path.open('w', newline='', encoding='utf-8') as output:
         writer = csv.writer(output)
         writer.writerow(['name', 'latitude', 'longitude', 'osm_id'])
-        for element in fetch_elements(overpass_query(PLACE_TAGS[place_type])):
+        for element in elements:
             center = element.get('center', element)  # ways and relations have a center; nodes don't
             writer.writerow([element.get('tags', {}).get('name', ''), center['lat'], center['lon'],
                              f"{element['type']}/{element['id']}"])
