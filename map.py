@@ -19,7 +19,8 @@ import public_layers
 import runoff
 import study_area
 from points import load_points
-from settings import MAX_FLOW_DISTANCE_M, MIN_EFFECTIVE_DRAINAGE_RATIO, MIN_HOUSING_LOT_SQFT
+from settings import (MAX_FLOW_DISTANCE_M, MIN_EFFECTIVE_DRAINAGE_RATIO, MIN_HOUSING_LOT_SQFT,
+                      MIN_POND_ACRES)
 
 BASE_DIR = Path(__file__).resolve().parent
 SQUARE_FEET_PER_ACRE = 43560
@@ -33,11 +34,12 @@ DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address
 # with no recommendation.
 # Solid markers are recommendations; white pins with a colored outline are places that exist today;
 # rings flag a possible brownfield without hiding the lot's suggested use. The dot
-# colors (blue, orange, green, pink, purple) and the solid pin colors (green, blue) each pass a
+# colors (blue, indigo, orange, green, pink, purple) and the solid pin colors (green, blues) each pass a
 # color-blind check for markers that can sit side by side; anything else differs by shape.
 BLUE = '#257de0'
 LIGHT_BLUE = '#84b9f3'  # FEMA flood zones: paler, with a dashed edge, under everything else
-NAVY = '#0e3d7e'  # drainage reports: darker and smaller than the bioretention dots
+NAVY = '#0e3d7e'  # drainage reports: darker and smaller than the rain garden dots
+INDIGO = '#00005a'  # floodplain restoration: nearly black, to show up on the flood zones
 FLOW_BLUE = '#1757ac'
 GREEN = '#007a14'
 AQUA = '#00b894'  # community gardens
@@ -199,6 +201,15 @@ def no_bioretention_reason(result):
             f'{MIN_EFFECTIVE_DRAINAGE_RATIO} times needed for bioretention.')
 
 
+def bioretention_type(result, sqft):
+    """Return which kind of bioretention suits a lot that passes suits_bioretention."""
+    if 'FEMA flood zone' in result['inside']:
+        return 'Floodplain restoration'
+    if sqft >= MIN_POND_ACRES * SQUARE_FEET_PER_ACRE:
+        return 'Retention or detention pond'
+    return 'Rain garden or bioswale'
+
+
 def round_down(ratio):
     """Cut a ratio to one decimal, so one just under the minimum doesn't read as meeting it."""
     return math.floor(ratio * 10) / 10
@@ -236,8 +247,8 @@ def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_
                    housing_problems, lot_brownfields):
     """Return (suggested use, why) for each lot, or (None, why not) for a lot with no suggestion.
 
-    A lot gets one use, in this order: priority park site, bioretention, housing,
-    pocket park, outdoor or indoor agriculture (see agriculture_use). The other arguments come
+    A lot gets one use, in this order: priority park site, bioretention (by type, see
+    bioretention_type), housing, pocket park, outdoor or indoor agriculture (see agriculture_use). The other arguments come
     from flow.trace_lots, parks.suggest_uses, and brownfields.classify.
     """
     # A parcel can have more than one blight case; a priority park site covers all of them.
@@ -253,11 +264,19 @@ def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_
                    f"{park['residents']:,} more residents within a 10 minute walk of a park, "
                    'with no building to tear down.')
             if park['bioretention']:
-                uses.append(('Park with bioretention', f'{why} {position}, so include bioretention.'))
+                kind = bioretention_type(result, sqft).lower()
+                uses.append(('Park with bioretention',
+                             f'{why} {position}, so include bioretention ({kind}).'))
             else:
                 uses.append(('Park', why))
         elif suits_bioretention(result):
-            uses.append(('Bioretention', f'{position}.'))
+            kind = bioretention_type(result, sqft)
+            size = ''
+            if kind == 'Retention or detention pond':
+                size = f' At {sqft / SQUARE_FEET_PER_ACRE:,.1f} acres, the lot is big enough for a pond.'
+            elif kind == 'Rain garden or bioswale':
+                size = f' The lot is under the {MIN_POND_ACRES} acres needed for a pond.'
+            uses.append((kind, f'{position}.{size}'))
         elif index in housing:
             uses.append(('Housing', f'Zoned for homes, {sqft:,.0f} sq ft, gently sloped, and within '
                          f'a 10 minute walk of a park. {no_bioretention_reason(result)}'))
@@ -300,12 +319,22 @@ def lot_details(lot, parcel, brownfield, sqft, flow_result, suggested_use):
             'Brownfield reason': brownfield['reason']}
 
 
-def liner_note(brownfield):
-    """Whether bioretention on a lot needs an impermeable liner to keep pollution out of groundwater."""
+def site_preparation_note(result, brownfield):
+    """What to do about possible contamination before building bioretention on a lot.
+
+    Ponds, rain gardens, and bioswales can be lined to keep pollution out of groundwater.
+    Restored floodplain can't, so there the soil has to be clean first.
+    """
+    if 'FEMA flood zone' in result['inside']:
+        return {
+            'confirmed': 'Assess and clean up the site first (confirmed brownfield)',
+            'likely': 'Assess the site first, and clean it up if contaminated (likely brownfield)',
+            'possible': 'Test the soil, and clean it up if contaminated'
+            }.get(brownfield['tier'], 'No cleanup indicated by records')
     return {'confirmed': 'Use an impermeable liner (confirmed brownfield)',
             'likely': 'Use an impermeable liner (likely brownfield)',
             'possible': 'Test the soil; use an impermeable liner if contaminated'
-            }.get(brownfield['tier'], 'Not indicated by records')
+            }.get(brownfield['tier'], 'No liner indicated by records')
 
 
 def outdoor_growing_note(parcel, _brownfield):
@@ -327,10 +356,11 @@ def indoor_growing_note(parcel, brownfield):
     return ' '.join([*notes, 'Confirm water and power connections.'])
 
 
-def add_bioretention_layers(map_object, lots, lot_popups, flow_results, lot_brownfields):
-    """Mark lots suggested for bioretention, and draw the uphill lots' flow paths.
+def add_bioretention_layers(map_object, lots, lot_popups, lot_uses, flow_results, lot_brownfields):
+    """Mark lots suggested for each type of bioretention, and draw the uphill lots' flow paths.
 
-    lot_popups: lot_details for each lot.
+    lot_popups, lot_uses: lot_details and suggested_uses for each lot. Parks with bioretention have
+    their own layer, but their flow paths are drawn here.
     """
     suggested = [index for index, result in enumerate(flow_results) if suits_bioretention(result)]
 
@@ -345,13 +375,21 @@ def add_bioretention_layers(map_object, lots, lot_popups, flow_results, lot_brow
         style_function=lambda feature: {'color': FLOW_BLUE, 'weight': 3},
     ).add_to(map_object)
 
-    add_point_layer(map_object, 'Bioretention Suggested', [
-        (*lots[index][:2], {**lot_popups[index], 'Liner': liner_note(lot_brownfields[index])})
-        for index in suggested], dot(BLUE))
+    for kind, label, marker in [
+            ('Floodplain restoration', 'Floodplain Restoration Suggested', dot(INDIGO)),
+            ('Rain garden or bioswale', 'Rain Garden or Bioswale Suggested', dot(BLUE)),
+            ('Retention or detention pond', 'Retention or Detention Pond Suggested', pin(NAVY, 'water'))]:
+        chosen = [index for index in suggested if lot_uses[index][0] == kind]
+        print(f'{kind} suggested for {len(chosen)} blighted lots')
+        add_point_layer(map_object, label, [
+            (*lots[index][:2],
+             {**lot_popups[index],
+              'Site preparation': site_preparation_note(flow_results[index], lot_brownfields[index])})
+            for index in chosen], marker)
 
 
-def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, priority_parks,
-                                housing_lots, pocket_parks):
+def add_park_and_housing_layers(map_object, lots, lot_popups, flow_results, lot_brownfields,
+                                priority_parks, housing_lots, pocket_parks):
     """Mark priority park sites, with and without bioretention, lots for housing,
     and lots too small for housing that suit a pocket park."""
     add_point_layer(map_object, 'Housing Suggested', [
@@ -364,7 +402,8 @@ def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, p
         add_point_layer(map_object, label, [
             (*lots[park['index']][:2],
              {**lot_popups[park['index']],
-              **({'Liner': liner_note(lot_brownfields[park['index']])} if bioretention else {})})
+              **({'Site preparation': site_preparation_note(
+                  flow_results[park['index']], lot_brownfields[park['index']])} if bioretention else {})})
             for park in priority_parks if park['bioretention'] == bioretention], marker)
 
 
@@ -397,7 +436,9 @@ def legend_categories():
             ('Drainage Report Cluster', area_swatch(BLUE, f'solid {BLUE}')),
             ('Drainage Report', dot_swatch(NAVY, 12)),
             ('Flow Path', swatch(f'width:18px;height:3px;background:{FLOW_BLUE}')),
-            ('Bioretention Suggested', dot_swatch(BLUE))]),
+            ('Rain Garden or Bioswale Suggested', dot_swatch(BLUE)),
+            ('Retention or Detention Pond Suggested', pin_swatch(NAVY, 'water')),
+            ('Floodplain Restoration Suggested', dot_swatch(INDIGO))]),
         ('Parks', 'tree', GREEN, 'Lots that could bring a park within a 10 minute walk of more residents.', [
             ('Park Suggested', pin_swatch(GREEN, 'tree')),
             ('Park with Bioretention Suggested', pin_swatch(BLUE, 'droplet')),
@@ -510,9 +551,9 @@ def main():
     add_point_layer(m, 'Drainage Report', [
         (latitude, longitude, {'Address': row['Address'], 'Complaints': row['Total_Complaints']})
         for latitude, longitude, row in drainage_reports], dot(NAVY, radius=3), show=False)
-    add_bioretention_layers(m, blighted_lots, lot_popups, flow_results, lot_brownfields)
-    add_park_and_housing_layers(m, blighted_lots, lot_popups, lot_brownfields, priority_parks,
-                                housing_lots, pocket_parks)
+    add_bioretention_layers(m, blighted_lots, lot_popups, lot_uses, flow_results, lot_brownfields)
+    add_park_and_housing_layers(m, blighted_lots, lot_popups, flow_results, lot_brownfields,
+                                priority_parks, housing_lots, pocket_parks)
     add_brownfield_layers(m, blighted_lots, lot_popups, lot_brownfields)
     for place_type, (label, color, icon, show) in PLACE_LAYERS.items():
         add_point_layer(m, label, [

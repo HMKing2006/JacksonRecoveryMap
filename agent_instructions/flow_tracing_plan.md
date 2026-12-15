@@ -11,7 +11,14 @@ Supports **Priority 1: Green Floodwater Infrastructure** in *Land Reuse Principl
 1. **Drainage report clusters**: blue shading where drainage 311 complaints are concentrated.
 2. **Blighted lot clusters**: gray shading where blighted lots are concentrated.
 3. **Downhill flow tracing**: for every blighted lot, follows the path surface water takes downhill for up to **500 m**. Lots whose path enters a flood risk area (a drainage report cluster or a FEMA flood zone), and lots already inside one, are candidates for a retention basin, bioswale, or rain garden.
-4. **Drainage area test**: measures the land that drains into each lot, weighted by how much of the rain on it runs off (the **effective drainage area**). Candidates are marked **Bioretention Suggested** if that is at least **2 times** the lot's own area, or if they are inside a FEMA flood zone. The rest are open to other uses.
+4. **Drainage area test**: measures the land that drains into each lot, weighted by how much of the rain on it runs off (the **effective drainage area**). Candidates are suggested for **bioretention** if that is at least **2 times** the lot's own area, or if they are inside a FEMA flood zone. The rest are open to other uses.
+   Each bioretention lot gets one of three types:
+
+   | Lot | Type |
+   | --- | --- |
+   | Inside a FEMA flood zone, any size | **Floodplain restoration** |
+   | Elsewhere, 2 acres or more | **Retention or detention pond** |
+   | Elsewhere, under 2 acres | **Rain garden or bioswale** |
 5. **Schools, houses of worship, parks, and community gardens**: pin markers from OpenStreetMap, for Priority 2 (community amenities) and Priority 3 (infill housing).
 
 Flood risk areas are both drainage report clusters and FEMA special flood hazard areas (the 100-year floodplain), treated the same way. A trace stops at the first flood risk area it enters, and the popup names which kind it was.
@@ -26,6 +33,7 @@ Park and housing suggestions are described in [park_housing_plan.md](park_housin
 | Flow library                       | **pysheds**                                                                              |
 | Question asked per lot             | **Downhill trace** from the lot, to see whether its water reaches a flood risk area, and its **upstream drainage area**, to see whether enough water reaches it |
 | How much runoff bioretention needs | Effective drainage area, the lot included, at least **2 times** the lot's area (`MIN_EFFECTIVE_DRAINAGE_RATIO`). Lots inside a FEMA flood zone are exempt |
+| Type of bioretention | By flood zone first, then lot size, with ponds at **2 acres or more** (`MIN_POND_ACRES`). "Inside a FEMA flood zone" goes by the lot's point, as everywhere else |
 | Runoff coefficients | Midpoints of the ranges in the **Mississippi DOT** drainage manual, the same as the federal HEC-22 manual's, matched to the city's 2019 land use |
 | How far counts as "shortly uphill" | **500 m** of flow path                                                                   |
 | What counts as a flood risk area   | **Clusters of drainage 311 complaints** (all complaint types) **and FEMA flood zones** (AE and A) |
@@ -63,6 +71,7 @@ CLUSTER_MIN_COUNT = 3         # complaints or lots within that distance, own inc
 CLUSTER_OUTLINE_M = 100       # shading drawn around each clustered point
 MAX_FLOW_DISTANCE_M = 500     # how far downhill to trace from each lot
 MIN_EFFECTIVE_DRAINAGE_RATIO = 2  # effective drainage area / lot area needed for bioretention
+MIN_POND_ACRES = 2            # smallest bioretention lot suggested for a pond
 ```
 
 If `STUDY_AREA_LATLON` or `DEM_CELL_M` changes, delete `data/dem_tiles/`, `data/jackson_dem_5m.tif`, and `data/jackson_flow_direction_5m.tif` so they are rebuilt for the new grid.
@@ -157,7 +166,7 @@ Schools and houses of worship make up the Community Anchors section of the legen
 
 Points are drawn as dots on a single canvas, with popups built on click, so the map stays responsive with thousands of points.
 
-**Colors.** Hue shows the theme: blue for water, green for parks, orange for housing, pink and purple for agriculture, yellow, orange, and red rings for possible, likely, and confirmed brownfields, and gray for lots with no recommendation. Solid markers are recommendations; white pins with a colored outline are places that exist today; rings flag a lot without hiding its suggested use. Dots differ only by color, so they use just five hues (blue, orange, green, pink, purple) plus gray; that set, and the solid pin colors (green, blue), and the three ring colors, pass a color-blind check (OKLab ΔE ≥ 8 for every pair under simulated protanopia and deuteranopia). Every other layer differs by shape: pin, ring, shading, or line. The colors are constants at the top of `map.py`.
+**Colors.** Hue shows the theme: blue for water, green for parks, orange for housing, pink and purple for agriculture, yellow, orange, and red rings for possible, likely, and confirmed brownfields, and gray for lots with no recommendation. Solid markers are recommendations; white pins with a colored outline are places that exist today; rings flag a lot without hiding its suggested use. Dots differ only by color, so they use just six colors (blue, dark indigo, orange, green, pink, purple) plus gray; that set, and the solid pin colors (green, blue, navy), and the three ring colors, pass a color-blind check (OKLab ΔE ≥ 8 for every pair under simulated protanopia and deuteranopia). Every other layer differs by shape: pin, ring, shading, or line. The colors are constants at the top of `map.py`.
 
 **Legend.** One panel on the left (`legend.py`) both explains each marker and turns layers on and off, styled after the city's [Blight Action Dashboard](https://jacksonms.gov/government/city-departments/planning-and-development/blightaction/). Each category has a checkbox for everything in it, which shows a dash when only some of it is on, and each layer has its own. What it lists is set in `legend_categories` in `map.py`; the map won't build if a layer is missing from it. Whatever order layers are turned on in, shaded areas stay lowest, then brownfield rings, then flow paths, then dots. On phones the panel starts closed behind a Legend button.
 
@@ -170,7 +179,9 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 | Blighted Lot Cluster (off by default) | Gray shading 100 m around clustered lots; tooltip shows the number of lots           |
 | Undesignated Blighted Lot     | Gray dots: blighted lots with no reuse recommendation (not bioretention, a park, housing, a pocket park, or agriculture); popup starts with the address, "Suggested use: None yet", and why, then parcel, zoning, lot size, effective drainage area, blight case, building on record, and brownfield screening |
 | Drainage Report (off by default) | Small navy dots; popup shows address and complaint count                                  |
-| Bioretention Suggested        | Blue dots for lots inside or uphill of a drainage report cluster or FEMA flood zone that pass the drainage area test; popup starts with "Suggested use: Bioretention" and why, including flow distance and elevation drop for uphill lots, then the same lot details |
+| Rain Garden or Bioswale Suggested | Blue dots for bioretention lots under 2 acres outside FEMA flood zones; popup starts with "Suggested use: Rain garden or bioswale" and why, including flow distance and elevation drop for uphill lots, then the same lot details and **Site preparation**, which says whether a liner is needed |
+| Retention or Detention Pond Suggested | Navy pins with a wave icon for bioretention lots of 2 acres or more outside FEMA flood zones; same popup |
+| Floodplain Restoration Suggested | Dark indigo dots for lots inside a FEMA flood zone; same popup, but Site preparation is about cleanup, since restored floodplain can't be lined |
 | Flow Path                    | Dark blue lines from each uphill bioretention lot to where its water enters a flood risk area  |
 | Existing School (off by default) | White pins with a gray outline and graduation cap icon for the 128 named schools; popup shows the name |
 | Existing House of Worship (off by default) | White pins with a gray outline and building icon for the 305 named houses of worship; popup shows the name |
@@ -185,7 +196,8 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 
 **Flow tracing:**
 - 975 blighted lots sit inside a flood risk area, and 1,516 drain into one within 500 m. Together, these 2,491 lots (78% of blighted lots) are the bioretention candidates.
-- **1,063 of them (33% of blighted lots) are marked Bioretention Suggested**: all 466 inside a FEMA flood zone, and 597 others with an effective drainage area at least 2 times the lot. 250 of the 466 are under 2 times and are kept only by the exemption.
+- **1,063 of them (33% of blighted lots) are suggested for bioretention**: all 466 inside a FEMA flood zone, and 597 others with an effective drainage area at least 2 times the lot. 250 of the 466 are under 2 times and are kept only by the exemption.
+- **By type:** 574 rain gardens or bioswales, 463 floodplain restoration sites, and 13 ponds. 13 more are park sites with bioretention: 9 with a rain garden or bioswale, 3 with floodplain restoration, and 1 with a pond. Their popups name the type.
 - The other 1,428 get another use: 1,091 drain into a flood risk area, and 337 are inside a drainage report cluster (see [park_housing_plan.md](park_housing_plan.md)).
 - Outside FEMA zones, the median candidate's effective drainage area is 1.0 times its own area. 183 are between 1.6 and 2.4 times, so small errors in the data could move them across the line.
 - Weighting by runoff changed few lots, because most drainage areas average a coefficient of about 0.40. Against the plain 5 times test, which marked 1,084 lots, 12 were added and 33 dropped.

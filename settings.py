@@ -25,6 +25,10 @@ MAX_FLOW_DISTANCE_M = 500
 # neighborhood, 2 means 5 times the lot's area of land.
 MIN_EFFECTIVE_DRAINAGE_RATIO = 2
 
+# Smallest bioretention lot suggested for a retention or detention pond, in acres. Smaller ones get
+# a rain garden or bioswale, and lots inside a FEMA flood zone get floodplain restoration.
+MIN_POND_ACRES = 2
+
 # A 10 minute walk, measured along streets: how close a home should be to a park. Used both to
 # pick priority park sites and to suggest housing.
 WALK_DISTANCE_M = 800

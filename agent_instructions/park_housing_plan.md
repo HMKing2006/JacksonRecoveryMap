@@ -9,13 +9,13 @@ Supports **Priority 2: Community Amenities** (parks within walking distance) and
 | Layer                               | Look              | Meaning                                                                                   |
 | ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
 | Park Suggested                      | Green tree pin    | One of the 40 lots that together bring the most residents within a 10 minute walk of a park |
-| Park with Bioretention Suggested    | Blue droplet pin  | The same, on a lot also marked Bioretention Suggested                                     |
+| Park with Bioretention Suggested    | Blue droplet pin  | The same, on a lot that also suits bioretention. Why names the type                                     |
 | Housing Suggested                   | Orange dot        | Another lot of at least 5,000 sq ft that suits housing and is within a 10 minute walk of an existing or priority park |
 | Pocket Park Suggested               | Green dot         | A lot that passes every housing check but is under 5,000 sq ft                            |
 | Outdoor Agriculture Suggested       | Pink dot          | A lot with no other use, in a district that allows agriculture, that isn't a confirmed or likely brownfield |
 | Indoor Agriculture Suggested        | Purple dot        | A lot with no other use that is zoned commercial, industrial, or Highway 80 mixed use (C80-MU), or is a confirmed or likely brownfield |
 
-Popups on every blighted lot layer, including Undesignated Blighted Lot and Bioretention Suggested, start with the lot's address, **Suggested use**, and **Why**, then show the parcel, zoning, lot size, effective drainage area, blight case type, and whether there is a building on record. Each lot gets one use, in this order: park (with or without bioretention), bioretention, housing, pocket park, outdoor or indoor agriculture, or "None yet". For a park, Why gives its rank and the residents it newly serves. For housing, pocket parks, agriculture, and "None yet", Why says what rules out bioretention. For agriculture and "None yet", it also lists the housing checks the lot fails, such as "no park is within a 10 minute walk".
+Popups on every blighted lot layer, including Undesignated Blighted Lot and the bioretention layers, start with the lot's address, **Suggested use**, and **Why**, then show the parcel, zoning, lot size, effective drainage area, blight case type, and whether there is a building on record. Each lot gets one use, in this order: park (with or without bioretention), bioretention, housing, pocket park, outdoor or indoor agriculture, or "None yet". For a park, Why gives its rank and the residents it newly serves. For housing, pocket parks, agriculture, and "None yet", Why says what rules out bioretention. For agriculture and "None yet", it also lists the housing checks the lot fails, such as "no park is within a 10 minute walk".
 
 ## Decisions
 
@@ -26,7 +26,7 @@ Popups on every blighted lot layer, including Undesignated Blighted Lot and Bior
 | Choosing sites        | **Most new residents first**, one lot at a time                                                     |
 | Number of sites       | **40** (`PRIORITY_PARK_COUNT`); was 50, then 100                                                    |
 | Housing lot size      | **At least 5,000 sq ft** (`MIN_HOUSING_LOT_SQFT`), measured from the parcel outline. Smaller lots that pass every other housing check are suggested for pocket parks |
-| Bioretention lots     | Can be priority parks, with bioretention. Otherwise they stay Bioretention Suggested, not housing. Lots in or uphill of a flood risk area whose effective drainage area is under 2 times the lot aren't bioretention lots, so they can take any use (see [flow_tracing_plan.md](flow_tracing_plan.md)) |
+| Bioretention lots     | Can be priority parks, with bioretention. Otherwise they stay bioretention, by type, not housing. Lots in or uphill of a flood risk area whose effective drainage area is under 2 times the lot aren't bioretention lots, so they can take any use (see [flow_tracing_plan.md](flow_tracing_plan.md)) |
 
 **Why not k-means?** K-means finds the middle of groups of homes, not the lots that reach the most homes. In a test on the blighted and vacant lot lists, 50 k-means sites served 3,655 new homes, and 50 sites picked by coverage served 7,531. Covering every home isn't possible either: 23% of unserved homes had no listed lot within a 400 m walk. This test used a 5 minute walk.
 
@@ -41,7 +41,7 @@ Popups on every blighted lot layer, including Undesignated Blighted Lot and Bior
    - is at least 5,000 sq ft. A parcel with two zones is mapped in pieces, and some overlap, so the pieces are merged before measuring
    - is outside FEMA special flood hazard areas
    - has a slope of 15% or less
-   - is not marked Bioretention Suggested
+   - is not suggested for bioretention
    - is within a 10 minute walk of an existing or priority park
 
 6. **Suggest agriculture** on each lot still without a use:
