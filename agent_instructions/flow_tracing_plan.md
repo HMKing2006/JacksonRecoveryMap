@@ -11,7 +11,7 @@ Supports **Priority 1: Green Floodwater Infrastructure** in *Land Reuse Principl
 1. **Drainage report clusters**: blue shading where drainage 311 complaints are concentrated.
 2. **Blighted lot clusters**: gray shading where blighted lots are concentrated.
 3. **Downhill flow tracing**: for every blighted lot, follows the path surface water takes downhill for up to **500 m**. Lots whose path enters a flood risk area (a drainage report cluster or a FEMA flood zone), and lots already inside one, are marked **Bioretention Suggested**: candidates for a retention basin, bioswale, or rain garden.
-4. **Schools, parks, and community gardens**: pin markers from OpenStreetMap, for Priority 2 (community amenities) and Priority 3 (infill housing).
+4. **Schools, houses of worship, parks, and community gardens**: pin markers from OpenStreetMap, for Priority 2 (community amenities) and Priority 3 (infill housing).
 
 Flood risk areas are both drainage report clusters and FEMA special flood hazard areas (the 100-year floodplain), treated the same way. A trace stops at the first flood risk area it enters, and the popup names which kind it was.
 
@@ -42,7 +42,7 @@ Park and housing suggestions are described in [park_housing_plan.md](park_housin
 | `settings.py`   | Every tunable number                                                                                     |
 | `study_area.py` | The study area as one 5 m grid in UTM meters (`GRID_SHAPE`, `GRID_TRANSFORM`), plus projection helpers |
 | `points.py`     | Loads CSV points, geocoding addresses through a cached Census lookup, and drops points outside the area |
-| `places.py`     | Downloads schools, parks, and community gardens from OpenStreetMap once and caches them as CSVs     |
+| `places.py`     | Downloads schools, houses of worship, parks, and community gardens from OpenStreetMap once and caches them as CSVs     |
 | `clusters.py`   | DBSCAN clustering and cluster outlines                                                                   |
 | `elevation.py`  | Downloads and caches the 5 m elevation grid                                                              |
 | `flow.py`       | Flow directions and the downhill trace for each lot                                                      |
@@ -102,17 +102,20 @@ Tracing all lots takes about a second, so results are recomputed on every run an
 | `flow_distance_m`                            | Path length to the first flood risk area cell (blank if none)                                  |
 | `elevation_drop_m`                           | Lot elevation minus elevation where the path enters the area (from the raw elevation data)     |
 
-### Schools, parks, and community gardens (`places.py`)
+### Schools, houses of worship, parks, and community gardens (`places.py`)
 
-Each place type is downloaded once from OpenStreetMap with an Overpass query and cached in `data/osm_schools.csv`, `data/osm_parks.csv`, and `data/osm_gardens.csv` (name, latitude, longitude, OpenStreetMap id). Ways and relations, such as park outlines, are reduced to their center points. The cache keeps every place, but the map shows only named ones. The public Overpass servers are often busy, so the code tries three in turn. To refresh a type, delete its CSV and rerun `map.py`.
+Each place type is downloaded once from OpenStreetMap with an Overpass query and cached in `data/osm_schools.csv`, `data/osm_worship.csv`, `data/osm_parks.csv`, and `data/osm_gardens.csv` (name, latitude, longitude, OpenStreetMap id). Ways and relations, such as park outlines, are reduced to their center points. The cache keeps every place, but the map shows only named ones. The public Overpass servers are often busy, so the code tries three in turn. To refresh a type, delete its CSV and rerun `map.py`.
 
 | Type              | OpenStreetMap tags                                                  | In the study area (Nov 2026) |
 | ----------------- | ------------------------------------------------------------------- | ---------------------------- |
 | Schools           | `amenity=school`                                                    | 153 (128 named)              |
+| Houses of worship | `amenity=place_of_worship`                                          | 322 (305 named, Dec 2026)    |
 | Parks             | `leisure=park`                                                      | 52 (48 named)                |
 | Community gardens | `leisure=garden` + `garden:type=community`, or `landuse=allotments` | 0                            |
 
 OpenStreetMap has no community gardens mapped in Jackson. The only near match is "Grenada Street Folk Garden", tagged as a garden without a type. Adding the city's gardens to OpenStreetMap, for example from a Jackson Food Initiative list, would make them appear here after a refresh. The 153 schools may include closed or relocated schools; the federal NCES list has 80 public and 23 private schools in the same area, if an authoritative cross-check is needed.
+
+Schools and houses of worship make up the Community Anchors section of the legend, as schools and churches do on the city's Blight Action Dashboard. Houses of worship of every religion are included; nearly all are churches, along with Beth Israel and the Bahai Center. They come from OpenStreetMap rather than the dashboard, whose list includes mailing addresses (PO boxes) and denomination offices.
 
 ### Map layers (`map.py`)
 
@@ -131,7 +134,8 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 | Drainage Report (off by default) | Small navy dots; popup shows address and complaint count                                  |
 | Bioretention Suggested        | Blue dots for lots inside or uphill of a drainage report cluster or FEMA flood zone; popup starts with "Suggested use: Bioretention" and why, including flow distance and elevation drop for uphill lots, then the same lot details |
 | Flow paths                    | Dark blue lines from each uphill lot to where it enters a drainage report cluster              |
-| Schools (off by default)      | White pins with a gray outline and school icon for the 128 named schools; popup shows the name |
+| Schools (off by default)      | White pins with a gray outline and graduation cap icon for the 128 named schools; popup shows the name |
+| Houses of Worship (off by default) | White pins with a gray outline and building icon for the 305 named houses of worship; popup shows the name |
 | Parks (off by default)        | White pins with a green outline and tree icon at the center of the 48 named parks; popup shows the name |
 | Community Gardens             | White pins with an aqua outline and seedling icon; skipped while OpenStreetMap has none in Jackson       |
 

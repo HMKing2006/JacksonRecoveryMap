@@ -1,4 +1,4 @@
-"""Schools, parks, and community gardens from OpenStreetMap, cached as CSVs in data/.
+"""Schools, houses of worship, parks, and community gardens from OpenStreetMap, cached as CSVs in data/.
 
 Each place type is downloaded once with an Overpass query and saved to
 data/osm_<type>.csv. Delete a file to download that type again. Park outlines are
@@ -23,6 +23,7 @@ OVERPASS_URLS = ['https://overpass-api.de/api/interpreter',
 # The OpenStreetMap tags that identify each place type.
 PLACE_TAGS = {
     'schools': ['["amenity"="school"]'],
+    'worship': ['["amenity"="place_of_worship"]'],
     'parks': ['["leisure"="park"]'],
     'gardens': ['["leisure"="garden"]["garden:type"="community"]', '["landuse"="allotments"]'],
 }

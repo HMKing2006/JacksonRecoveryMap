@@ -1,5 +1,5 @@
 """Build map.html: drainage reports, blighted lots, their clusters, suggested uses for lots,
-possible brownfields, and schools, parks, and community gardens."""
+possible brownfields, and schools, houses of worship, parks, and community gardens."""
 from html import escape
 from pathlib import Path
 
@@ -58,7 +58,8 @@ FLOOD_ZONE_MEANINGS = {
 FLOOD_ZONE_SIMPLIFY_M = 5
 
 # OpenStreetMap place type -> (layer name, color, Font Awesome icon, shown when the map opens)
-PLACE_LAYERS = {'schools': ('Schools', GRAY, 'school', False),
+PLACE_LAYERS = {'schools': ('Schools', GRAY, 'graduation-cap', False),
+                'worship': ('Houses of Worship', GRAY, 'place-of-worship', False),
                 'parks': ('Parks', GREEN, 'tree', False),
                 'gardens': ('Community Gardens', AQUA, 'seedling', True)}
 
@@ -364,10 +365,12 @@ def legend_categories():
          'Possible contamination. A ring marks a lot whatever its suggested use.', [
              (label, label, swatch(f'width:16px;height:16px;border-radius:50%;border:3px solid {color}'))
              for label, _, color in BROWNFIELD_RINGS]),
-        ('Other', 'layer-group', GRAY, 'Lots with no suggestion yet, and places for context.', [
+        ('Community Anchors', 'diamond', GRAY, 'Schools and houses of worship that exist today.', [
+            ('Schools', 'Schools', pin_swatch(GRAY, 'graduation-cap', True)),
+            ('Houses of Worship', 'Houses of Worship', pin_swatch(GRAY, 'place-of-worship', True))]),
+        ('Other', 'layer-group', GRAY, 'Lots with no suggestion yet, and where blighted lots cluster.', [
             ('Undesignated Blighted Lot', 'Undesignated Blighted Lot', dot_swatch(LIGHT_GRAY)),
-            ('Blighted Lot Clusters', 'Blighted Lot Clusters', area_swatch(GRAY, f'solid {GRAY}')),
-            ('Schools', 'Schools (existing)', pin_swatch(GRAY, 'school', True))]),
+            ('Blighted Lot Clusters', 'Blighted Lot Clusters', area_swatch(GRAY, f'solid {GRAY}'))]),
     ]
 
 
