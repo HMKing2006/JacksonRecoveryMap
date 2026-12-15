@@ -16,7 +16,7 @@ Every blighted lot popup, on every layer, shows the lot's address, suggested use
 - **Brownfield**: e.g. "Confirmed: Manufacturers and Power Generation", "Likely: Automotive Repair", "Possible: Illegal Dumping", or "Not flagged".
 - **Brownfield reason**: which county record or case triggered it, which EPA past use it matches, and the contaminants EPA lists for that use. Lots that aren't flagged say why not, or note a pre-1978 building.
 
-Popups for the bioretention layers and Park with Bioretention Suggested also show **Site preparation**. For ponds, rain gardens, and bioswales it is about a liner: "Use an impermeable liner" for confirmed and likely brownfields, "Test the soil; use an impermeable liner if contaminated" for possible ones, or "No liner indicated by records". Restored floodplain can't be lined, so there it says to assess, test, or clean up the site first, or "No cleanup indicated by records".
+Popups for the bioretention layers and Park with Bioretention Suggested also show **Site preparation**. For ponds, rain gardens, and bioswales it is about a liner: "Use an impermeable liner" for confirmed and likely brownfields, "Test the soil; use an impermeable liner if contaminated" for possible ones. Restored floodplain can't be lined, so there it says to assess, test, or clean up the site first. Lots with no brownfield flag say "None indicated by records".
 
 `data/lot_brownfields.csv` has one row per blighted lot: tier, EPA past uses, land use code, building type, year built, and the reason.
 

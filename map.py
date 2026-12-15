@@ -330,11 +330,11 @@ def site_preparation_note(result, brownfield):
             'confirmed': 'Assess and clean up the site first (confirmed brownfield)',
             'likely': 'Assess the site first, and clean it up if contaminated (likely brownfield)',
             'possible': 'Test the soil, and clean it up if contaminated'
-            }.get(brownfield['tier'], 'No cleanup indicated by records')
+            }.get(brownfield['tier'], 'None indicated by records')
     return {'confirmed': 'Use an impermeable liner (confirmed brownfield)',
             'likely': 'Use an impermeable liner (likely brownfield)',
             'possible': 'Test the soil; use an impermeable liner if contaminated'
-            }.get(brownfield['tier'], 'No liner indicated by records')
+            }.get(brownfield['tier'], 'None indicated by records')
 
 
 def outdoor_growing_note(parcel, _brownfield):
