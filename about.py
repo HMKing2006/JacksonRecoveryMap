@@ -45,8 +45,8 @@ HTML = f"""
   <div class="about-top"><h2 id="about-title">{TITLE}</h2>
     <button id="about-close" type="button" aria-label="Close">&times;</button></div>
   <div class="about-body">
-    <p>This is a student project to reimagine Jackson&rsquo;s blighted lots. Click a lot on the map to see a
-      suggested new use and the reason for it. These are ideas, not City of Jackson plans.</p>
+    <p>This is a student project evaluating potential uses for Jackson&rsquo;s blighted lots. Click a lot on the
+      map to see a suggested new use and the reason for it.</p>
     <a class="about-download" href="data/lot_reuses.csv" download>Download the lots (CSV, 2 MB)</a>
 
     <h3>Data sources</h3>
