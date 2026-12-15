@@ -159,7 +159,7 @@ def add_flood_zone_layer(map_object):
                                         'meaning': FLOOD_ZONE_MEANINGS.get(zone, '')}})
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': features},
-        name='FEMA Flood Zone', show=False,
+        name='FEMA Flood Zone',
         style_function=lambda feature: {'color': FLOW_BLUE, 'weight': 1, 'dashArray': '4 3',
                                         'fillColor': LIGHT_BLUE, 'fillOpacity': 0.3},
         tooltip=folium.GeoJsonTooltip(fields=['zone', 'meaning'], aliases=['FEMA flood zone', 'Means']),
