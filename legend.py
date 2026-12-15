@@ -54,7 +54,7 @@ CSS = """
 .legend-close:focus-visible{outline-color:#fff;outline-offset:-6px}
 @media(max-width:700px){
   .legend-panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:70vh;border-radius:16px}
-  .legend-open{left:60px;top:12px}
+  .legend-open{left:56px;top:70px}  /* under the search bar */
 }
 """
 
@@ -94,8 +94,8 @@ window.addEventListener('load', () => {
     function openPanel(open) {
         panel.hidden = !open;
         opener.hidden = open;
-        // Keep popups from opening behind the panel.
-        L.Popup.prototype.options.autoPanPaddingTopLeft = open && wide ? [410, 10] : null;
+        // Keep popups from opening behind the panel, the search bar, or a phone's Legend button.
+        L.Popup.prototype.options.autoPanPaddingTopLeft = [open && wide ? 410 : 5, wide ? 76 : 124];
     }
     document.getElementById('legend-close').addEventListener('click', () => { openPanel(false); opener.focus(); });
     opener.addEventListener('click', () => { openPanel(true); document.getElementById('legend-close').focus(); });
@@ -123,6 +123,17 @@ def category_html(title, icon, color, description, items):
             f'<div class="legend-items">{rows}</div></div>')
 
 
+def named_layers(map_object):
+    """Return {layer name: JavaScript variable} for every layer that can be turned on and off."""
+    return {child.layer_name: child.get_name() for child in map_object._children.values()
+            if isinstance(child, folium.map.Layer) and child.control}
+
+
+def script_object(variables):
+    """Write {name: JavaScript variable} as a JavaScript object."""
+    return '{' + ', '.join(f'{json.dumps(name)}: {variable}' for name, variable in variables.items()) + '}'
+
+
 def add_legend(map_object, categories, under_dots):
     """Add the legend panel. It replaces folium's layer control, so add it after every layer.
 
@@ -131,8 +142,7 @@ def add_legend(map_object, categories, under_dots):
     are left out.
     under_dots: names of layers to keep under the others, lowest last.
     """
-    layers = {child.layer_name: child.get_name() for child in map_object._children.values()
-              if isinstance(child, folium.map.Layer) and child.control}
+    layers = named_layers(map_object)
     unlisted = set(layers) - {name for *_, items in categories for name, _ in items}
     if unlisted:
         raise ValueError(f'Layers missing from the legend, so nobody could turn them on or off: {unlisted}')
@@ -148,8 +158,7 @@ def add_legend(map_object, categories, under_dots):
         '<div class="legend-top"><h2 class="legend-title">Legend</h2>'
         '<button id="legend-close" class="legend-close" type="button" aria-label="Close legend">&times;</button></div>'
         f'<div class="legend-body">{body}</div></aside>'))
-    layer_variables = ', '.join(f'{json.dumps(name)}: {variable}' for name, variable in layers.items())
     root.script.add_child(folium.Element(
         SCRIPT.replace('MAP', map_object.get_name(), 1)
-        .replace('LAYERS', f'{{{layer_variables}}}', 1)
+        .replace('LAYERS', script_object(layers), 1)
         .replace('UNDER_DOTS', json.dumps([name for name in under_dots if name in layers]), 1)))

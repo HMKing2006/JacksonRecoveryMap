@@ -18,6 +18,7 @@ import parks
 import places
 import public_layers
 import runoff
+import search
 import study_area
 from points import load_points
 from settings import (MAX_FLOW_DISTANCE_M, MIN_EFFECTIVE_DRAINAGE_RATIO, MIN_HOUSING_LOT_SQFT,
@@ -110,7 +111,7 @@ def add_point_layer(map_object, label, points, marker, show=True):
 
     points: list of (latitude, longitude, details), where details is a dict such as
     {'Address': ..., 'Parcel': ...}. The first detail becomes the popup's title. All points in a
-    layer must share the same keys.
+    layer must share the same keys. Those in search.SEARCH_ONLY are left out of the popup.
     marker: dot(...) or pin(...). Layers with no points are skipped.
     show: False to start with the layer turned off.
     """
@@ -128,7 +129,8 @@ def add_point_layer(map_object, label, points, marker, show=True):
         show=show,
         marker=marker,
         tooltip=label,
-        popup=folium.GeoJsonPopup(fields=list(points[0][2]), offset=POPUP_OFFSET),
+        popup=folium.GeoJsonPopup(
+            fields=[key for key in points[0][2] if key not in search.SEARCH_ONLY], offset=POPUP_OFFSET),
     ).add_to(map_object)
 
 
@@ -317,7 +319,9 @@ def lot_details(lot, parcel, brownfield, sqft, flow_result, suggested_use):
             'Blight case': row['Action Type'],
             'Building on record': 'Yes' if parcel['bm_bld_typ'].strip() else 'No',
             'Brownfield': brownfields.label(brownfield),
-            'Brownfield reason': brownfield['reason']}
+            'Brownfield reason': brownfield['reason'],
+            # Only for the search bar (see search.SEARCH_ONLY).
+            'Case number': row['Case Number'], 'Ward': row['Ward'], 'ZIP': row['ZIP']}
 
 
 def site_preparation_note(result, brownfield):
@@ -581,6 +585,7 @@ def main():
         m, legend_categories(),
         under_dots=['Flow Path', *(label for label, _, _ in reversed(BROWNFIELD_RINGS)),
                     'Drainage Report Cluster', 'Blighted Lot Cluster', 'FEMA Flood Zone'])
+    search.add_search(m, skip_layers=[label for label, _, _ in BROWNFIELD_RINGS])
     m.save(BASE_DIR / 'map.html')
 
 
