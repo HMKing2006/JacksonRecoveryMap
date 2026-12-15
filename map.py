@@ -319,7 +319,7 @@ def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, p
     add_point_layer(map_object, 'Pocket Park Suggested', [
         (*lots[index][:2], lot_popups[index]) for index in pocket_parks], dot(GREEN))
     for label, bioretention, marker in [
-            ('Park Suggested', False, pin(GREEN, 'star')),
+            ('Park Suggested', False, pin(GREEN, 'tree')),
             ('Park with Bioretention Suggested', True, pin(BLUE, 'droplet'))]:
         add_point_layer(map_object, label, [
             (*lots[park['index']][:2],
@@ -359,7 +359,7 @@ def legend_categories():
             ('Flow Path', swatch(f'width:18px;height:3px;background:{FLOW_BLUE}')),
             ('Bioretention Suggested', dot_swatch(BLUE))]),
         ('Parks', 'tree', GREEN, 'Lots that could bring a park within a 10 minute walk of more residents.', [
-            ('Park Suggested', pin_swatch(GREEN, 'star')),
+            ('Park Suggested', pin_swatch(GREEN, 'tree')),
             ('Park with Bioretention Suggested', pin_swatch(BLUE, 'droplet')),
             ('Pocket Park Suggested', dot_swatch(GREEN)),
             ('Existing Park', pin_swatch(GREEN, 'tree', True))]),

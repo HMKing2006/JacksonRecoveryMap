@@ -8,7 +8,7 @@ Supports **Priority 2: Community Amenities** (parks within walking distance) and
 
 | Layer                               | Look              | Meaning                                                                                   |
 | ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
-| Park Suggested                      | Green star pin    | One of the 40 lots that together bring the most residents within a 10 minute walk of a park |
+| Park Suggested                      | Green tree pin    | One of the 40 lots that together bring the most residents within a 10 minute walk of a park |
 | Park with Bioretention Suggested    | Blue droplet pin  | The same, on a lot also marked Bioretention Suggested                                     |
 | Housing Suggested                   | Orange dot        | Another lot of at least 5,000 sq ft that suits housing and is within a 10 minute walk of an existing or priority park |
 | Pocket Park Suggested               | Green dot         | A lot that passes every housing check but is under 5,000 sq ft                            |
