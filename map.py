@@ -26,8 +26,9 @@ DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address
 
 # Marker colors. Hue says the theme: blue for water, green and aqua for parks, orange for
 # housing, yellow and purple for agriculture, red for contamination, gray for lots with no recommendation.
-# Solid markers are recommendations; white pins with a colored outline are places that exist today. The dot
-# colors (blue, orange, aqua, yellow, purple) and the solid pin colors (green, blue, red) each pass a
+# Solid markers are recommendations; white pins with a colored outline are places that exist today;
+# rings flag a possible brownfield without hiding the lot's suggested use. The dot
+# colors (blue, orange, aqua, yellow, purple) and the solid pin colors (green, blue) each pass a
 # color-blind check for markers that can sit side by side; anything else differs by shape.
 BLUE = '#257de0'
 LIGHT_BLUE = '#84b9f3'  # FEMA flood zones: paler, with a dashed edge, under everything else
@@ -40,6 +41,12 @@ YELLOW = '#e5b800'  # outdoor agriculture
 PURPLE = '#8e1da5'  # indoor agriculture
 RED = '#ec4647'
 GRAY = '#666666'
+
+# Brownfield rings: (layer name, tier, color), weakest sign first. The confirmed ring is a deeper
+# red than RED so it stays distinct from the orange one.
+BROWNFIELD_RINGS = [('Possible Brownfield', 'possible', '#f2c200'),
+                    ('Likely Brownfield', 'likely', '#f07a13'),
+                    ('Confirmed Brownfield', 'confirmed', '#b3001b')]
 
 # FEMA zone -> what it means, for hover text. Both are the "100-year" floodplain.
 FLOOD_ZONE_MEANINGS = {
@@ -62,7 +69,7 @@ def dot(color, radius=4):
 
 def ring(color):
     """A hollow ring around whatever dot marks a lot, for a flag that isn't a use."""
-    return folium.CircleMarker(radius=8, color=color, weight=2, fill=False)
+    return folium.CircleMarker(radius=8, color=color, weight=3, fill=False)
 
 
 def pin_html(color, icon, existing=False, size=26):
@@ -313,12 +320,10 @@ def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, p
 def add_brownfield_layers(map_object, lots, lot_popups, lot_brownfields):
     """Mark confirmed, likely, and possible brownfields among the lots, and the brownfields EPA
     has on record."""
-    for label, tiers, marker in [
-            ('Confirmed or Likely Brownfield', ('confirmed', 'likely'), pin(RED, 'industry')),
-            ('Possible Brownfield', ('possible',), ring(RED))]:
+    for label, tier, color in BROWNFIELD_RINGS:
         add_point_layer(map_object, label, [
             (*lot[:2], popup) for lot, popup, brownfield in zip(lots, lot_popups, lot_brownfields)
-            if brownfield['tier'] in tiers], marker, show=False)
+            if brownfield['tier'] == tier], ring(color), show=False)
     add_point_layer(map_object, 'EPA Reported Brownfield', [
         (latitude, longitude, {'Name': site['primary_name'], 'Address': site['location_address'],
                                'EPA record': site['facility_url']})
@@ -352,9 +357,9 @@ def legend_html():
         'Housing': [(dot_swatch(ORANGE), 'Housing or Park Suggested')],
         'Agriculture': [(dot_swatch(YELLOW), 'Outdoor Agriculture Suggested'),
                         (dot_swatch(PURPLE), 'Indoor Agriculture Suggested')],
-        'Brownfields': [(pin_swatch(RED, 'industry'), 'Confirmed or Likely Brownfield'),
-                        (swatch(f'width:14px;height:14px;border-radius:50%;border:2px solid {RED}'),
-                         'Possible Brownfield'),
+        'Brownfields': [*((swatch(f'width:14px;height:14px;box-sizing:border-box;border-radius:50%;'
+                                  f'border:3px solid {color}'), label)
+                          for label, _, color in BROWNFIELD_RINGS),
                         (pin_swatch(RED, 'flag', True), 'EPA Reported Brownfield')],
         'Other': [(dot_swatch(GRAY), 'Undesignated Blighted Lot'),
                   (swatch(f'width:14px;height:10px;background:{GRAY}59;border:1px solid {GRAY}'),
@@ -371,7 +376,8 @@ def legend_html():
             'padding:8px 12px;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,0.4);'
             'font:12px system-ui,-apple-system,sans-serif;color:#191919;max-height:70vh;overflow:auto">'
             '<summary style="cursor:pointer;font-weight:600">Legend</summary>'
-            f'{rows}<div style="margin-top:8px;color:#666666">Solid: recommended. Outlined: exists today.'
+            f'{rows}<div style="margin-top:8px;color:#666666">Solid: recommended. Outlined pin: exists today.'
+            '<br>Ring: possible contamination, whatever the use.'
             '</div></details>'
             '<style>.map-pin{background:none;border:none}</style>')
 
