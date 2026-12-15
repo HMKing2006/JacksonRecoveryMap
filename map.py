@@ -1,6 +1,5 @@
 """Build map.html: drainage reports, blighted lots, their clusters, suggested uses for lots,
 possible brownfields, and schools, parks, and community gardens."""
-import json
 from html import escape
 from pathlib import Path
 
@@ -11,6 +10,7 @@ import shapely
 import brownfields
 import clusters
 import flow
+import legend
 import parcels
 import parks
 import places
@@ -333,55 +333,49 @@ def add_brownfield_layers(map_object, lots, lot_popups, lot_brownfields):
         pin(RED, 'flag', existing=True), show=False)
 
 
-def legend_html():
-    """A legend in the map's lower left showing what each marker means, grouped by theme."""
+def legend_categories():
+    """What the legend lists, grouped by theme, for legend.add_legend."""
     def swatch(style):
         return f'<span style="display:inline-block;box-sizing:border-box;{style}"></span>'
 
-    def dot_swatch(color, size=10):
+    def dot_swatch(color, size=14):
         return swatch(f'width:{size}px;height:{size}px;border-radius:50%;background:{color};'
                       'border:1px solid white;box-shadow:0 0 0 1px #c2c2c2')
 
-    def pin_swatch(color, icon, existing=False):
-        return f'<span style="display:inline-block;margin:2px 0 4px">{pin_html(color, icon, existing, 16)}</span>'
+    def area_swatch(color, edge, opacity='59'):
+        return swatch(f'width:18px;height:13px;background:{color}{opacity};border:1px {edge}')
 
-    area = swatch(f'width:14px;height:10px;background:{BLUE}59;border:1px solid {BLUE}')
-    groups = {
-        'Water': [(swatch(f'width:14px;height:10px;background:{LIGHT_BLUE}4d;'
-                          f'border:1px dashed {FLOW_BLUE}'), 'FEMA Flood Zones'),
-                  (area, 'Drainage Report Clusters'), (dot_swatch(NAVY, 8), 'Drainage Report'),
-                  (swatch(f'width:16px;height:3px;background:{FLOW_BLUE}'), 'Flow Paths'),
-                  (dot_swatch(BLUE), 'Bioretention Suggested')],
-        'Parks': [(pin_swatch(GREEN, 'star'), 'Park Suggested'),
-                  (pin_swatch(BLUE, 'droplet'), 'Park with Bioretention Suggested'),
-                  (dot_swatch(GREEN), 'Pocket Park Suggested'),
-                  (pin_swatch(GREEN, 'tree', True), 'Parks (existing)')],
-        'Housing': [(dot_swatch(ORANGE), 'Housing Suggested')],
-        'Agriculture': [(dot_swatch(PINK), 'Outdoor Agriculture Suggested'),
-                        (dot_swatch(PURPLE), 'Indoor Agriculture Suggested')],
-        'Brownfields': [*((swatch(f'width:14px;height:14px;box-sizing:border-box;border-radius:50%;'
-                                  f'border:3px solid {color}'), label)
-                          for label, _, color in BROWNFIELD_RINGS),
-                        (pin_swatch(RED, 'flag', True), 'EPA Reported Brownfield')],
-        'Other': [(dot_swatch(LIGHT_GRAY), 'Undesignated Blighted Lot'),
-                  (swatch(f'width:14px;height:10px;background:{GRAY}59;border:1px solid {GRAY}'),
-                   'Blighted Lot Clusters'),
-                  (pin_swatch(GRAY, 'school', True), 'Schools (existing)')],
-    }
-    rows = ''.join(
-        f'<div style="margin-top:6px;color:#666666;font-weight:600">{group}</div>'
-        + ''.join(f'<div style="display:flex;align-items:center;gap:8px;margin-top:3px">'
-                  f'<span style="width:18px;display:flex;justify-content:center">{mark}</span>'
-                  f'{label}</div>' for mark, label in items)
-        for group, items in groups.items())
-    return ('<details open style="position:fixed;bottom:24px;left:10px;z-index:1000;background:white;'
-            'padding:8px 12px;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,0.4);'
-            'font:12px system-ui,-apple-system,sans-serif;color:#191919;max-height:70vh;overflow:auto">'
-            '<summary style="cursor:pointer;font-weight:600">Legend</summary>'
-            f'{rows}<div style="margin-top:8px;color:#666666">Solid: recommended. Outlined pin: exists today.'
-            '<br>Ring: possible contamination, whatever the use.'
-            '</div></details>'
-            '<style>.map-pin{background:none;border:none}</style>')
+    def pin_swatch(color, icon, existing=False):
+        return f'<span style="margin:1px 0 4px">{pin_html(color, icon, existing, 17)}</span>'
+
+    return [
+        ('Water', 'water', BLUE, 'Where flooding is likely, and lots that could hold or soak up runoff.', [
+            ('FEMA Flood Zones', 'FEMA Flood Zones', area_swatch(LIGHT_BLUE, f'dashed {FLOW_BLUE}', '4d')),
+            ('Drainage Report Clusters', 'Drainage Report Clusters', area_swatch(BLUE, f'solid {BLUE}')),
+            ('Drainage Report', 'Drainage Reports', dot_swatch(NAVY, 10)),
+            ('Flow Paths', 'Flow Paths', swatch(f'width:18px;height:3px;background:{FLOW_BLUE}')),
+            ('Bioretention Suggested', 'Bioretention Suggested', dot_swatch(BLUE))]),
+        ('Parks', 'tree', GREEN, 'Lots that could bring a park within a 10 minute walk of more residents.', [
+            ('Park Suggested', 'Park Suggested', pin_swatch(GREEN, 'star')),
+            ('Park with Bioretention Suggested', 'Park with Bioretention Suggested', pin_swatch(BLUE, 'droplet')),
+            ('Pocket Park Suggested', 'Pocket Park Suggested', dot_swatch(GREEN)),
+            ('Parks', 'Parks (existing)', pin_swatch(GREEN, 'tree', True))]),
+        ('Housing', 'house', ORANGE, 'Lots zoned for homes within a 10 minute walk of a park.', [
+            ('Housing Suggested', 'Housing Suggested', dot_swatch(ORANGE))]),
+        ('Agriculture', 'seedling', PURPLE, 'Lots with no other use that could grow food.', [
+            ('Outdoor Agriculture Suggested', 'Outdoor Agriculture Suggested', dot_swatch(PINK)),
+            ('Indoor Agriculture Suggested', 'Indoor Agriculture Suggested', dot_swatch(PURPLE)),
+            ('Community Gardens', 'Community Gardens (existing)', pin_swatch(AQUA, 'seedling', True))]),
+        ('Brownfields', 'industry', BROWNFIELD_RINGS[-1][2],
+         'Possible contamination. A ring marks a lot whatever its suggested use.', [
+             *((label, label, swatch(f'width:16px;height:16px;border-radius:50%;border:3px solid {color}'))
+               for label, _, color in BROWNFIELD_RINGS),
+             ('EPA Reported Brownfield', 'EPA Reported Brownfield', pin_swatch(RED, 'flag', True))]),
+        ('Other', 'layer-group', GRAY, 'Lots with no suggestion yet, and places for context.', [
+            ('Undesignated Blighted Lot', 'Undesignated Blighted Lot', dot_swatch(LIGHT_GRAY)),
+            ('Blighted Lot Clusters', 'Blighted Lot Clusters', area_swatch(GRAY, f'solid {GRAY}')),
+            ('Schools', 'Schools (existing)', pin_swatch(GRAY, 'school', True))]),
+    ]
 
 
 def main():
@@ -469,17 +463,10 @@ def main():
             (latitude, longitude, {'Name': row['name']})
             for latitude, longitude, row in places.load_places(place_type) if row['name']],
             pin(color, icon, existing=True), show)
-    layer_control = folium.LayerControl(collapsed=False).add_to(m)
-    m.get_root().html.add_child(folium.Element(legend_html()))
-    # A layer turned on later draws on top, so put the brownfield rings and then the shaded
-    # areas back under the dots, whatever order they were turned on in. The last name ends up lowest.
-    under_dots = [label for label, _, _ in reversed(BROWNFIELD_RINGS)] + [
-        'Drainage Report Clusters', 'Blighted Lot Clusters', 'FEMA Flood Zones']
-    m.get_root().script.add_child(folium.Element(
-        f"window.addEventListener('load', () => {m.get_name()}.on('overlayadd', () => "
-        f"{json.dumps(under_dots)}.forEach(name => {{ "
-        f"const layer = {layer_control.get_name()}_layers.overlays[name]; "
-        f"if (layer && {m.get_name()}.hasLayer(layer)) layer.bringToBack(); }})));"))
+    legend.add_legend(
+        m, legend_categories(), 'Solid: recommended. Outlined pin: exists today.',
+        under_dots=['Flow Paths', *(label for label, _, _ in reversed(BROWNFIELD_RINGS)),
+                    'Drainage Report Clusters', 'Blighted Lot Clusters', 'FEMA Flood Zones'])
     m.save(BASE_DIR / 'map.html')
 
 
