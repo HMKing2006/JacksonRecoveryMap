@@ -50,7 +50,6 @@ CSS = """
 .legend-item:hover{background:#eef5fa}
 .legend-item input{flex:0 0 auto;width:16px;height:16px;margin:0;accent-color:#0b80d3}
 .legend-mark{flex:0 0 auto;width:20px;display:flex;align-items:center;justify-content:center}
-.legend-note{border-top:1px solid #e6edf3;padding-top:10px;font-size:11px;line-height:1.45;color:#6b7f92}
 .legend-panel :focus-visible,.legend-open:focus-visible{outline:2px solid #168bd2;outline-offset:2px}
 .legend-close:focus-visible{outline-color:#fff;outline-offset:-6px}
 @media(max-width:700px){
@@ -124,13 +123,12 @@ def category_html(title, icon, color, description, items):
             f'<div class="legend-items">{rows}</div></div>')
 
 
-def add_legend(map_object, categories, note, under_dots):
+def add_legend(map_object, categories, under_dots):
     """Add the legend panel. It replaces folium's layer control, so add it after every layer.
 
     categories: list of (title, Font Awesome icon, icon color, description, items), where items
     is a list of (layer name, HTML for the layer's marker). Layers the map doesn't have
     are left out.
-    note: HTML shown at the bottom.
     under_dots: names of layers to keep under the others, lowest last.
     """
     layers = {child.layer_name: child.get_name() for child in map_object._children.values()
@@ -149,7 +147,7 @@ def add_legend(map_object, categories, note, under_dots):
         '<aside id="legend" class="legend-panel" aria-label="Legend">'
         '<div class="legend-top"><h2 class="legend-title">Legend</h2>'
         '<button id="legend-close" class="legend-close" type="button" aria-label="Close legend">&times;</button></div>'
-        f'<div class="legend-body">{body}<div class="legend-note">{note}</div></div></aside>'))
+        f'<div class="legend-body">{body}</div></aside>'))
     layer_variables = ', '.join(f'{json.dumps(name)}: {variable}' for name, variable in layers.items())
     root.script.add_child(folium.Element(
         SCRIPT.replace('MAP', map_object.get_name(), 1)

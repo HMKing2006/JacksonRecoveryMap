@@ -467,7 +467,7 @@ def main():
             for latitude, longitude, row in places.load_places(place_type) if row['name']],
             pin(color, icon, existing=True), show)
     legend.add_legend(
-        m, legend_categories(), 'Solid: recommended. Outlined pin: exists today.',
+        m, legend_categories(),
         under_dots=['Flow Path', *(label for label, _, _ in reversed(BROWNFIELD_RINGS)),
                     'Drainage Report Cluster', 'Blighted Lot Cluster', 'FEMA Flood Zone'])
     m.save(BASE_DIR / 'map.html')
