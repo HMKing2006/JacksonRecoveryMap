@@ -11,7 +11,7 @@ Supports **Priority 2: Community Amenities** (parks within walking distance) and
 | Priority Park Site                  | Green star pin    | One of the 40 lots that together bring the most residents within a 10 minute walk of a park |
 | Priority Park Site with Rain Garden | Blue droplet pin  | The same, on a lot also marked Bioretention Suggested                                     |
 | Housing or Park Suggested           | Orange dot        | Another lot of at least 5,000 sq ft that suits housing and is within a 10 minute walk of an existing or priority park |
-| Pocket Park Suggested               | Aqua dot          | A lot that passes every housing check but is under 5,000 sq ft                            |
+| Pocket Park Suggested               | Green dot         | A lot that passes every housing check but is under 5,000 sq ft                            |
 | Outdoor Agriculture Suggested       | Yellow dot        | A lot with no other use, in a district that allows agriculture, that isn't a confirmed or likely brownfield |
 | Indoor Agriculture Suggested        | Purple dot        | A lot with no other use that is zoned commercial, industrial, or Highway 80 mixed use (C80-MU), or is a confirmed or likely brownfield |
 

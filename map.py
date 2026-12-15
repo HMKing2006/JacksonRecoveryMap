@@ -25,18 +25,18 @@ BLIGHT_SOURCE = {'filename': 'jackson-blight-all-wards-all.csv', 'encoding': 'ut
                  'latitude_column': 'Latitude', 'longitude_column': 'Longitude'}
 DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address'}
 
-# Marker colors. Hue says the theme: blue for water, green and aqua for parks, orange for
+# Marker colors. Hue says the theme: blue for water, green for parks, orange for
 # housing, yellow and purple for agriculture, red for contamination, gray for lots with no recommendation.
 # Solid markers are recommendations; white pins with a colored outline are places that exist today;
 # rings flag a possible brownfield without hiding the lot's suggested use. The dot
-# colors (blue, orange, aqua, yellow, purple) and the solid pin colors (green, blue) each pass a
+# colors (blue, orange, green, yellow, purple) and the solid pin colors (green, blue) each pass a
 # color-blind check for markers that can sit side by side; anything else differs by shape.
 BLUE = '#257de0'
 LIGHT_BLUE = '#84b9f3'  # FEMA flood zones: paler, with a dashed edge, under everything else
 NAVY = '#0e3d7e'  # drainage reports: darker and smaller than the bioretention dots
 FLOW_BLUE = '#1757ac'
-GREEN = '#008a17'
-AQUA = '#00b894'
+GREEN = '#007a14'
+AQUA = '#00b894'  # community gardens
 ORANGE = '#f47230'
 YELLOW = '#e5b800'  # outdoor agriculture
 PURPLE = '#8e1da5'  # indoor agriculture
@@ -307,7 +307,7 @@ def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, p
     add_point_layer(map_object, 'Housing or Park Suggested', [
         (*lots[index][:2], lot_popups[index]) for index in housing_lots], dot(ORANGE))
     add_point_layer(map_object, 'Pocket Park Suggested', [
-        (*lots[index][:2], lot_popups[index]) for index in pocket_parks], dot(AQUA))
+        (*lots[index][:2], lot_popups[index]) for index in pocket_parks], dot(GREEN))
     for label, rain_garden, marker in [
             ('Priority Park Site', False, pin(GREEN, 'star')),
             ('Priority Park Site with Rain Garden', True, pin(BLUE, 'droplet'))]:
@@ -353,7 +353,7 @@ def legend_html():
                   (dot_swatch(BLUE), 'Bioretention Suggested')],
         'Parks': [(pin_swatch(GREEN, 'star'), 'Priority Park Site'),
                   (pin_swatch(BLUE, 'droplet'), 'Priority Park Site with Rain Garden'),
-                  (dot_swatch(AQUA), 'Pocket Park Suggested'),
+                  (dot_swatch(GREEN), 'Pocket Park Suggested'),
                   (pin_swatch(GREEN, 'tree', True), 'Parks (existing)')],
         'Housing': [(dot_swatch(ORANGE), 'Housing or Park Suggested')],
         'Agriculture': [(dot_swatch(YELLOW), 'Outdoor Agriculture Suggested'),
