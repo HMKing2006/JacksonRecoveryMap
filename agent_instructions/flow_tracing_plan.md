@@ -1,6 +1,6 @@
 # Drainage Report Clusters, Blighted Lot Clusters, and Downhill Flow Tracing
 
-> **Status: built** on branch `flood-flow-tracing`. Run `.venv/bin/python map.py` to rebuild `map.html` and `data/lot_flow.csv`.
+> **Status: built**. Run `.venv/bin/python map.py` to rebuild `map.html` and `data/lot_flow.csv`.
 
 Supports **Priority 1: Green Floodwater Infrastructure** in *Land Reuse Principles – Draft 1*:
 
