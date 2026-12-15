@@ -26,7 +26,8 @@ BLIGHT_SOURCE = {'filename': 'jackson-blight-all-wards-all.csv', 'encoding': 'ut
 DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address'}
 
 # Marker colors. Hue says the theme: blue for water, green for parks, orange for
-# housing, pink and purple for agriculture, red for contamination, gray for lots with no recommendation.
+# housing, pink and purple for agriculture, yellow to red rings for brownfields, gray for lots
+# with no recommendation.
 # Solid markers are recommendations; white pins with a colored outline are places that exist today;
 # rings flag a possible brownfield without hiding the lot's suggested use. The dot
 # colors (blue, orange, green, pink, purple) and the solid pin colors (green, blue) each pass a
@@ -40,12 +41,11 @@ AQUA = '#00b894'  # community gardens
 ORANGE = '#f47230'
 PINK = '#ff7ad1'  # outdoor agriculture
 PURPLE = '#9a00a8'  # indoor agriculture
-RED = '#ec4647'
 GRAY = '#666666'
 LIGHT_GRAY = '#8a8a8a'  # undesignated lots: lighter, so the purple dots stand out from them
 
-# Brownfield rings: (layer name, tier, color), weakest sign first. The confirmed ring is a deeper
-# red than RED so it stays distinct from the orange one.
+# Brownfield rings: (layer name, tier, color), weakest sign first. The red is a deep one so it
+# stays distinct from the orange.
 BROWNFIELD_RINGS = [('Possible Brownfield', 'possible', '#f2c200'),
                     ('Likely Brownfield', 'likely', '#f07a13'),
                     ('Confirmed Brownfield', 'confirmed', '#b3001b')]
@@ -320,17 +320,11 @@ def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, p
 
 
 def add_brownfield_layers(map_object, lots, lot_popups, lot_brownfields):
-    """Mark confirmed, likely, and possible brownfields among the lots, and the brownfields EPA
-    has on record."""
+    """Ring the confirmed, likely, and possible brownfields among the lots."""
     for label, tier, color in BROWNFIELD_RINGS:
         add_point_layer(map_object, label, [
             (*lot[:2], popup) for lot, popup, brownfield in zip(lots, lot_popups, lot_brownfields)
             if brownfield['tier'] == tier], ring(color), show=False)
-    add_point_layer(map_object, 'EPA Reported Brownfield', [
-        (latitude, longitude, {'Name': site['primary_name'], 'Address': site['location_address'],
-                               'EPA record': site['facility_url']})
-        for latitude, longitude, site in brownfields.load_epa_sites()],
-        pin(RED, 'flag', existing=True), show=False)
 
 
 def legend_categories():
@@ -368,9 +362,8 @@ def legend_categories():
             ('Community Gardens', 'Community Gardens (existing)', pin_swatch(AQUA, 'seedling', True))]),
         ('Brownfields', 'industry', BROWNFIELD_RINGS[-1][2],
          'Possible contamination. A ring marks a lot whatever its suggested use.', [
-             *((label, label, swatch(f'width:16px;height:16px;border-radius:50%;border:3px solid {color}'))
-               for label, _, color in BROWNFIELD_RINGS),
-             ('EPA Reported Brownfield', 'EPA Reported Brownfield', pin_swatch(RED, 'flag', True))]),
+             (label, label, swatch(f'width:16px;height:16px;border-radius:50%;border:3px solid {color}'))
+             for label, _, color in BROWNFIELD_RINGS]),
         ('Other', 'layer-group', GRAY, 'Lots with no suggestion yet, and places for context.', [
             ('Undesignated Blighted Lot', 'Undesignated Blighted Lot', dot_swatch(LIGHT_GRAY)),
             ('Blighted Lot Clusters', 'Blighted Lot Clusters', area_swatch(GRAY, f'solid {GRAY}')),

@@ -13,7 +13,6 @@ This is screening from records, not a site assessment.
 import csv
 import re
 
-import numpy as np
 import shapely
 
 import public_layers
@@ -211,14 +210,6 @@ def label(result):
         return 'Not flagged'
     epa_site = 'EPA reported site' + ('' if result['tier'] == 'confirmed' else ' nearby')
     return f"{result['tier'].capitalize()}: {', '.join(result['past_uses']) or epa_site}"
-
-
-def load_epa_sites():
-    """Return EPA reported brownfields as (latitude, longitude, properties)."""
-    shapes, sites = public_layers.load_layer('epa_brownfields')
-    coordinates = shapely.get_coordinates(shapes)
-    longitudes, latitudes = study_area.TO_LATLON.transform(coordinates[:, 0], coordinates[:, 1])
-    return list(zip(np.asarray(latitudes), np.asarray(longitudes), sites))
 
 
 def write_lot_brownfields_csv(lots, lot_parcels, results):

@@ -11,7 +11,6 @@ Supports **Priority 1** in *Land Reuse Principles – Draft 1*: in brownfields, 
 | Confirmed Brownfield    | Red ring around the lot's dot, off at start | A blighted lot at the address of a brownfield EPA has on record |
 | Likely Brownfield       | Orange ring around the lot's dot, off at start | A blighted lot whose county record shows a commercial or industrial past use that EPA lists   |
 | Possible Brownfield     | Yellow ring around the lot's dot, off at start | A blighted lot with a weaker sign: a trash and debris case, an old public or commercial building, or an EPA reported brownfield within 50 m |
-| EPA Reported Brownfield | White pin with a red outline and flag, off at start | A brownfield reported to EPA's ACRES system, with a link to its EPA record                    |
 
 Every blighted lot popup, on every layer, shows the lot's suggested use and why first, and also:
 - **Brownfield**: e.g. "Confirmed: Manufacturers and Power Generation", "Likely: Automotive Repair", "Possible: Illegal Dumping", or "Not flagged".
@@ -29,7 +28,7 @@ Bioretention Suggested and Park with Bioretention Suggested popups also show **L
 | Tiers              | **Confirmed** (EPA has a reported brownfield at the lot's address), **Likely** (EPA listed commercial or industrial use on record), and **Possible** (weaker signs) |
 | Pre-1978 homes     | **A popup note, not a tier.** EPA lists them for lead paint and asbestos, but that covers about 2,500 lots |
 | Effect on other layers | Which lots are suggested for bioretention, parks, or housing is unchanged. **Confirmed and likely brownfields left for agriculture get indoor agriculture only** (see [park_housing_plan.md](park_housing_plan.md)) |
-| EPA reported sites | Shown as their own layer. A lot with the same street number and street, plotted within **200 m** (`EPA_SAME_ADDRESS_M`), is a confirmed brownfield. A lot within **50 m** (`EPA_SITE_NEAR_M`) is a possible brownfield, since EPA's points are only roughly placed |
+| EPA reported sites | Used to screen lots, not shown on the map. A lot with the same street number and street, plotted within **200 m** (`EPA_SAME_ADDRESS_M`), is a confirmed brownfield. A lot within **50 m** (`EPA_SITE_NEAR_M`) is a possible brownfield, since EPA's points are only roughly placed |
 
 ## Method
 
