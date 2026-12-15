@@ -19,8 +19,9 @@ CLUSTER_OUTLINE_M = 100
 # "Shortly uphill": how far along the downhill flow path to look for a flood cluster.
 MAX_FLOW_DISTANCE_M = 500
 
-# A 5 minute walk, measured along streets: how close a home should be to a park.
-WALK_DISTANCE_M = 400
+# A 10 minute walk, measured along streets: how close a home should be to a park. Used both to
+# pick priority park sites and to suggest housing.
+WALK_DISTANCE_M = 800
 
 # How many priority park sites to pick, best first.
 PRIORITY_PARK_COUNT = 100

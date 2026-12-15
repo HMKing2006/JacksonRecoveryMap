@@ -174,7 +174,7 @@ def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_
         water = bioretention_reason(result)
         if park:
             why = (f"Ranked {park['rank']} of {len(priority_parks)} park sites: puts "
-                   f"{park['residents']:,} more residents within a 5 minute walk of a park, "
+                   f"{park['residents']:,} more residents within a 10 minute walk of a park, "
                    'with no building to tear down.')
             if park['rain_garden']:
                 uses.append(('Priority park site with rain garden', f'{why} {water}, so add a rain garden.'))
@@ -184,7 +184,7 @@ def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_
             uses.append(('Bioretention', f'{water}.'))
         elif index in housing:
             uses.append(('Housing or park', f"Zoned for homes, {sqft:,.0f} sq ft, not in or uphill of a "
-                         'flood risk area, gently sloped, and within a 5 minute walk of a park.'))
+                         'flood risk area, gently sloped, and within a 10 minute walk of a park.'))
         elif index in pocket:
             uses.append(('Pocket park', f'Passes every housing check, but at {sqft:,.0f} sq ft it is '
                          f'under the {MIN_HOUSING_LOT_SQFT:,} sq ft minimum for a house.'))

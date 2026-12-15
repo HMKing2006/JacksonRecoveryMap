@@ -1,7 +1,7 @@
 """Suggest blighted lots for new parks and housing.
 
 Priority park sites are picked one at a time. Each pick is the lot that puts the most
-residents within a 5 minute walk of a park for the first time, so the list is ranked and
+residents within a 10 minute walk of a park for the first time, so the list is ranked and
 can be cut off at any budget. Other lots are suggested for housing or a park when they
 suit housing and have a park, existing or priority, within the same walk. Lots that pass
 every housing check but are too small for a house are suggested for pocket parks.
@@ -104,7 +104,7 @@ def housing_problems(parcel, flooded, near_park, slope):
     if flooded:
         problems.append('it is in a FEMA flood zone')
     if not near_park:
-        problems.append('no park is within a 5 minute walk')
+        problems.append('no park is within a 10 minute walk')
     if slope > MAX_HOUSING_SLOPE_PERCENT:
         problems.append(f'its slope is {slope:.0f}%, over the {MAX_HOUSING_SLOPE_PERCENT}% limit')
     return problems
@@ -155,7 +155,7 @@ def suggest_uses(lots, lot_parcels, lot_sqft, needs_bioretention, parcel_layer):
     after = before + sum(gain for _, gain in picks) / residents.sum()
     rain_gardens = sum(park['rain_garden'] for park in priority)
     print(f'{len(priority)} priority park sites, {rain_gardens} with a rain garden, raise residents '
-          f'within a 5 minute walk of a park from {before:.1%} to {after:.1%}')
+          f'within a 10 minute walk of a park from {before:.1%} to {after:.1%}')
     print(f'Housing or park suggested for {len(housing)} other blighted lots, and pocket parks '
           f'for {len(pocket_parks)} lots under {MIN_HOUSING_LOT_SQFT:,} sq ft')
     return priority, housing, pocket_parks, problems
