@@ -309,10 +309,10 @@ def lot_details(lot, parcel, brownfield, sqft, flow_result, suggested_use):
     row = lot[2]
     use, why = suggested_use
     return {'Address': row['Address'], 'Suggested use': use or 'None yet', 'Why': why,
+            'Effective drainage area': drainage_area_text(flow_result),
             'Parcel': parcel['parcel_f'],
             'Zoning': parcel['zoneclass'].strip() or 'Not recorded',
             'Lot size': f'{sqft:,.0f} sq ft',
-            'Effective drainage area': drainage_area_text(flow_result),
             'Blight case': row['Action Type'],
             'Building on record': 'Yes' if parcel['bm_bld_typ'].strip() else 'No',
             'Brownfield': brownfields.label(brownfield),
