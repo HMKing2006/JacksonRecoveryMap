@@ -6,7 +6,6 @@ __pycache__/
 .DS_Store
 
 # Generated outputs (rebuild with `python map.py`)
-map.html
 data/dem_tiles/
 data/*.tif
 
