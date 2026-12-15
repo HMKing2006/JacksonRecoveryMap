@@ -547,11 +547,11 @@ def main():
     m = folium.Map(location=jackson_coords, zoom_start=12, tiles=None, prefer_canvas=True)
     folium.TileLayer('OpenStreetMap', control=False).add_to(m)
     add_flood_zone_layer(m)
-    flood_details = [{'complaints': sum(results.complaint_counts[index] for index in cluster),
-                      'addresses': len(cluster)} for cluster in results.flood_clusters]
+    flood_details = [{'complaints': sum(results.complaint_counts[index] for index in cluster)}
+                     for cluster in results.flood_clusters]
     add_cluster_layer(m, clusters.outlines_to_geojson(results.flood_outlines, flood_details),
                       'Drainage Report Cluster', BLUE,
-                      {'complaints': 'Drainage complaints', 'addresses': 'Addresses'})
+                      {'complaints': 'Drainage complaints'})
     blight_details = [{'lots': len(cluster)} for cluster in results.blight_clusters]
     add_cluster_layer(m, clusters.outlines_to_geojson(results.blight_outlines, blight_details),
                       'Blighted Lot Cluster', GRAY, {'lots': 'Blighted lots'}, show=False)

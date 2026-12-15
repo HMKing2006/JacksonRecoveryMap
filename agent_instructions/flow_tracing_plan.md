@@ -197,7 +197,7 @@ The colors were tuned together in December 2026 for color-blind readers. Distanc
 | Layer                         | Look                                                                                         |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
 | FEMA Flood Zone               | Pale blue shading with a dashed edge for the 100-year floodplain (zones AE and A), merged by zone and simplified to within 5 m; hover shows the zone and what it means |
-| Drainage Report Cluster         | Blue shading 100 m around clustered addresses; tooltip shows complaints and addresses        |
+| Drainage Report Cluster         | Blue shading 100 m around clustered addresses; tooltip shows the number of complaints        |
 | Blighted Lot Cluster (off by default) | Gray shading 100 m around clustered lots; tooltip shows the number of lots           |
 | Undesignated Blighted Lot     | Gray dots: blighted lots with no reuse recommendation (not bioretention, a park, housing, a pocket park, or agriculture); popup starts with the address, "Suggested use: None yet", and why, then effective drainage area, parcel, zoning, lot size, blight case, building on record, and brownfield screening |
 | Drainage Report (off by default) | Small navy dots; popup shows address and complaint count                                  |
