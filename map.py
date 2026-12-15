@@ -342,12 +342,12 @@ def legend_categories():
     def swatch(style):
         return f'<span style="display:inline-block;box-sizing:border-box;{style}"></span>'
 
-    def dot_swatch(color, size=14):
+    def dot_swatch(color, size=16):
         return swatch(f'width:{size}px;height:{size}px;border-radius:50%;background:{color};'
-                      'border:1px solid white;box-shadow:0 0 0 1px #c2c2c2')
+                      'border:1.5px solid white;box-shadow:0 0 0 1px rgba(19,45,74,.2)')
 
     def area_swatch(color, edge, opacity='59'):
-        return swatch(f'width:18px;height:13px;background:{color}{opacity};border:1px {edge}')
+        return swatch(f'width:17px;height:12px;background:{color}{opacity};border:1px {edge}')
 
     def pin_swatch(color, icon, existing=False):
         return f'<span style="margin:1px 0 4px">{pin_html(color, icon, existing, 17)}</span>'
@@ -356,7 +356,7 @@ def legend_categories():
         ('Water', 'water', BLUE, 'Where flooding is likely, and lots that could hold or soak up runoff.', [
             ('FEMA Flood Zone', area_swatch(LIGHT_BLUE, f'dashed {FLOW_BLUE}', '4d')),
             ('Drainage Report Cluster', area_swatch(BLUE, f'solid {BLUE}')),
-            ('Drainage Report', dot_swatch(NAVY, 10)),
+            ('Drainage Report', dot_swatch(NAVY, 12)),
             ('Flow Path', swatch(f'width:18px;height:3px;background:{FLOW_BLUE}')),
             ('Bioretention Suggested', dot_swatch(BLUE))]),
         ('Parks', 'tree', GREEN, 'Lots that could bring a park within a 10 minute walk of more residents.', [

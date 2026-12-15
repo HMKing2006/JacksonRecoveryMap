@@ -11,7 +11,7 @@ import folium
 # The dashboard's fonts: Poppins for the panel, and Jost for popup titles. The rest of the page's
 # libraries come from the same host.
 FONT_URLS = [f'https://cdn.jsdelivr.net/npm/@fontsource/{font}.css' for font in (
-    'poppins@5.2.6/400', 'poppins@5.2.6/500', 'poppins@5.2.6/600', 'jost@5.2.6/700')]
+    'poppins@5.2.6/400', 'poppins@5.2.6/500', 'poppins@5.2.6/700', 'jost@5.2.6/700')]
 
 CSS = """
 .map-pin{background:none;border:none}
@@ -29,28 +29,28 @@ CSS = """
 .foliumpopup tr:first-child td{grid-column:1/-1;margin-bottom:3px;font:700 14px/1.2 Jost,sans-serif;color:#0b3565}
 .legend-panel,.legend-open{position:fixed;left:72px;top:16px;z-index:1000;font-family:Poppins,system-ui,sans-serif}
 .legend-panel{width:326px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;
-  background:#fff;border-radius:10px;box-shadow:0 18px 48px rgba(20,55,90,.28);overflow:hidden}
+  background:#fff;border-radius:10px;box-shadow:0 18px 48px rgba(20,57,93,.16);overflow:hidden}
 .legend-panel[hidden],.legend-open[hidden]{display:none}
 .legend-top{display:flex;flex:0 0 auto;background:linear-gradient(135deg,#073869,#0a4e88);color:#fff}
-.legend-title{flex:1;margin:0;padding:14px 10px;background:#087dd0;border-radius:0 5px 5px 0;
+.legend-title{flex:1;margin:0;padding:14px 10px;background:#087dd0;border-radius:5px;
   font-size:16px;font-weight:500;line-height:1.5;text-align:center}
-.legend-close{border:0;background:transparent;color:#fff;font-size:22px;line-height:1;padding:6px 14px}
-.legend-open{border:0;border-radius:9px;background:#083969;color:#fff;padding:11px 15px;
-  font-size:14px;font-weight:600;box-shadow:0 8px 20px rgba(8,45,76,.18)}
-.legend-body{overflow:auto;padding:5px 17px 14px}
+.legend-close{border:0;border-radius:5px;background:#005a9e;color:#fff;font-size:16px;font-weight:500;padding:6px 12px}
+.legend-open{border:0;border-radius:5px;background:#005a9e;color:#fff;padding:11px 15px;
+  font-size:16px;font-weight:500;box-shadow:0 8px 20px rgba(8,45,76,.18)}
+.legend-body{overflow:auto;padding:13px 17px 17px}
 .legend-category{display:flex;gap:11px;align-items:flex-start;margin:0;padding:11px 0;
   border-bottom:1px solid #e6edf3;cursor:pointer}
 .legend-category input{flex:0 0 auto;width:18px;height:18px;margin:3px 0 0;accent-color:#0b80d3}
-.legend-category .legend-mark{width:24px;height:24px;font-size:18px}
-.legend-category strong{display:block;font-size:14px;font-weight:600;line-height:1.5;color:#122f55}
-.legend-category small{display:block;margin-top:2px;font-size:11px;line-height:1.35;color:#5f7386}
-.legend-items{margin:4px 0 8px 31px;padding-left:15px;border-left:2px solid #e8eef4}
-.legend-item{display:flex;align-items:center;gap:9px;margin:1px 0 1px -8px;padding:5px 8px;
+.legend-category .legend-mark{width:24px;height:24px;margin-top:-1px;font-size:18px}
+.legend-category strong{display:block;font-size:14px;font-weight:700;line-height:1;color:#122f55}
+.legend-category small{display:block;margin-top:3px;font-size:11px;line-height:1.35;color:#6b7f92}
+.legend-items{margin:2px 0 12px 31px;padding-left:15px;border-left:2px solid #e8eef4}
+.legend-item{display:flex;align-items:center;gap:9px;margin:1px 0 1px -8px;padding:6px 8px;
   border-radius:7px;font-size:13px;line-height:1.2;color:#183d63;cursor:pointer}
 .legend-item:hover{background:#eef5fa}
 .legend-item input{flex:0 0 auto;width:16px;height:16px;margin:0;accent-color:#0b80d3}
 .legend-mark{flex:0 0 auto;width:20px;display:flex;align-items:center;justify-content:center}
-.legend-note{border-top:1px solid #e6edf3;padding-top:10px;font-size:11px;line-height:1.45;color:#5f7386}
+.legend-note{border-top:1px solid #e6edf3;padding-top:10px;font-size:11px;line-height:1.45;color:#6b7f92}
 .legend-panel :focus-visible,.legend-open:focus-visible{outline:2px solid #168bd2;outline-offset:2px}
 .legend-close:focus-visible{outline-color:#fff;outline-offset:-6px}
 @media(max-width:700px){
