@@ -1,7 +1,8 @@
 """Trace where surface water flows downhill from each lot.
 
 Uses the D8 method: water leaves each 5 m cell toward whichever of its eight
-neighbors is steepest downhill. Storm sewers are not modeled, so the paths show
+neighbors is steepest downhill. The same directions, followed back uphill, give the
+land that drains into each lot. Storm sewers are not modeled, so the paths show
 where water runs over the ground once pipes are full.
 """
 import csv
@@ -10,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import rasterio
+import rasterio.features
 from pysheds.grid import Grid
 
 import study_area
@@ -111,6 +113,43 @@ def trace_lots(lots, flood_areas):
             for latitude, longitude, _ in lots]
 
 
+def drainage_areas(shapes):
+    """Return {parcel ID: square meters of land whose surface water flows onto the parcel, itself included}.
+
+    shapes: {parcel ID: shape} from parcels.merged_shapes.
+    """
+    flow_direction = compute_flow_directions()
+    grid = Grid.from_raster(str(FLOW_DIRECTION_PATH))
+    # How many cells drain through each cell, its own included.
+    cells_through = np.asarray(grid.accumulation(grid.read_raster(str(FLOW_DIRECTION_PATH))))
+
+    areas = {}
+    for parcel_id, shape in shapes.items():
+        cells = cells_inside(shape)
+        # All the water that reaches the parcel leaves through its edge (or ends in a sink), so add
+        # up the cells where it leaves for good. Water that comes back is counted on its last exit.
+        total = sum(cells_through[cell] for cell in cells if not any(
+            (row, column) in cells
+            for row, column, _ in trace_downhill(flow_direction, *cell, MAX_FLOW_DISTANCE_M)))
+        areas[parcel_id] = (total - len(cells)) * DEM_CELL_M ** 2 + shape.area
+    return areas
+
+
+def cells_inside(shape):
+    """Return the set of (row, column) cells whose centers are in a shape, or that touch it if none are."""
+    west, south, east, north = shape.bounds
+    first_row = int((study_area.TOP - north) // DEM_CELL_M)
+    first_column = int((west - study_area.LEFT) // DEM_CELL_M)
+    size = (int((study_area.TOP - south) // DEM_CELL_M) - first_row + 1,
+            int((east - study_area.LEFT) // DEM_CELL_M) - first_column + 1)
+    transform = study_area.GRID_TRANSFORM * rasterio.Affine.translation(first_column, first_row)
+    for all_touched in (False, True):
+        mask = rasterio.features.rasterize([shape], size, transform=transform, all_touched=all_touched)
+        if mask.any():
+            break
+    return {(int(row) + first_row, int(column) + first_column) for row, column in np.argwhere(mask)}
+
+
 def path_to_latlon(path):
     """Convert a list of (row, column) cells to [latitude, longitude] pairs at cell centers."""
     xs = [study_area.LEFT + (column + 0.5) * DEM_CELL_M for _, column in path]
@@ -120,9 +159,9 @@ def path_to_latlon(path):
 
 
 def write_lot_flow_csv(lots, results):
-    """Save one row per lot with its flow tracing result."""
+    """Save one row per lot with its flow tracing result and drainage area."""
     columns = ['parcel', 'address', 'latitude', 'longitude', 'inside', 'drains_into',
-               'flow_distance_m', 'elevation_drop_m']
+               'flow_distance_m', 'elevation_drop_m', 'drainage_area_m2', 'drainage_ratio']
     with LOT_FLOW_PATH.open('w', newline='') as output:
         writer = csv.DictWriter(output, fieldnames=columns)
         writer.writeheader()

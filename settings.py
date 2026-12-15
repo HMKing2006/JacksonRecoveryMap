@@ -19,6 +19,10 @@ CLUSTER_OUTLINE_M = 100
 # "Shortly uphill": how far along the downhill flow path to look for a flood cluster.
 MAX_FLOW_DISTANCE_M = 500
 
+# Bioretention needs runoff to treat: the land draining into a lot, the lot included, must be at
+# least this many times the lot's own area. Lots inside a FEMA flood zone are exempt.
+MIN_DRAINAGE_RATIO = 5
+
 # A 10 minute walk, measured along streets: how close a home should be to a park. Used both to
 # pick priority park sites and to suggest housing.
 WALK_DISTANCE_M = 800

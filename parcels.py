@@ -63,11 +63,11 @@ def match_to_parcels(lots, parcels):
     return placed_lots, lot_parcels
 
 
-def area_sqft(lot_parcels, parcel_layer):
-    """Return each lot's parcel area in square feet.
+def merged_shapes(lot_parcels, parcel_layer):
+    """Return {parcel ID: shape in meters} for the lots' parcels.
 
     A parcel with two zones is mapped in pieces, and some pieces overlap, so the
-    pieces are merged before measuring.
+    pieces are merged.
     """
     shapes, properties = parcel_layer
     wanted = {parcel['parcel_f'] for parcel in lot_parcels}
@@ -75,9 +75,8 @@ def area_sqft(lot_parcels, parcel_layer):
     for shape, row in zip(shapes, properties):
         if row['parcel_f'] in wanted:
             pieces[row['parcel_f']].append(shape)
-    areas = {parcel_id: shapely.union_all(shapes_of_parcel).area * SQUARE_FEET_PER_SQUARE_METER
-             for parcel_id, shapes_of_parcel in pieces.items()}
-    return np.array([areas[parcel['parcel_f']] for parcel in lot_parcels])
+    return {parcel_id: shapely.union_all(shapes_of_parcel)
+            for parcel_id, shapes_of_parcel in pieces.items()}
 
 
 def in_flood_zone(locations):

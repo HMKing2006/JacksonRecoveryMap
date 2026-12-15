@@ -118,7 +118,7 @@ def suggest_uses(lots, lot_parcels, lot_sqft, needs_bioretention, parcel_layer):
     served, and whether to include bioretention.
 
     lots, lot_parcels: from parcels.match_to_parcels.
-    lot_sqft: each lot's area in square feet, from parcels.area_sqft.
+    lot_sqft: each lot's area in square feet.
     needs_bioretention: True for each lot where bioretention is suggested.
     """
     locations = study_area.latlon_to_meters([lot[:2] for lot in lots])

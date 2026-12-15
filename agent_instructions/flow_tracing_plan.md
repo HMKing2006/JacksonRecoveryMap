@@ -10,8 +10,9 @@ Supports **Priority 1: Green Floodwater Infrastructure** in *Land Reuse Principl
 
 1. **Drainage report clusters**: blue shading where drainage 311 complaints are concentrated.
 2. **Blighted lot clusters**: gray shading where blighted lots are concentrated.
-3. **Downhill flow tracing**: for every blighted lot, follows the path surface water takes downhill for up to **500 m**. Lots whose path enters a flood risk area (a drainage report cluster or a FEMA flood zone), and lots already inside one, are marked **Bioretention Suggested**: candidates for a retention basin, bioswale, or rain garden.
-4. **Schools, houses of worship, parks, and community gardens**: pin markers from OpenStreetMap, for Priority 2 (community amenities) and Priority 3 (infill housing).
+3. **Downhill flow tracing**: for every blighted lot, follows the path surface water takes downhill for up to **500 m**. Lots whose path enters a flood risk area (a drainage report cluster or a FEMA flood zone), and lots already inside one, are candidates for a retention basin, bioswale, or rain garden.
+4. **Drainage area test**: measures the land that drains into each lot. Candidates are marked **Bioretention Suggested** if that land is at least **5 times** the lot's own area, or if they are inside a FEMA flood zone. The rest are open to other uses.
+5. **Schools, houses of worship, parks, and community gardens**: pin markers from OpenStreetMap, for Priority 2 (community amenities) and Priority 3 (infill housing).
 
 Flood risk areas are both drainage report clusters and FEMA special flood hazard areas (the 100-year floodplain), treated the same way. A trace stops at the first flood risk area it enters, and the popup names which kind it was.
 
@@ -23,7 +24,8 @@ Park and housing suggestions are described in [park_housing_plan.md](park_housin
 | ---------------------------------- | ---------------------------------------------------------------------------------------- |
 | Elevation source                   | USGS 3DEP elevation service, resampled to **5 m** cells                                  |
 | Flow library                       | **pysheds**                                                                              |
-| Question asked per lot             | **Downhill trace** from the lot (not upstream catchments)                                |
+| Question asked per lot             | **Downhill trace** from the lot, to see whether its water reaches a flood risk area, and its **upstream drainage area**, to see whether enough water reaches it |
+| How much runoff bioretention needs | Drainage area, the lot included, at least **5 times** the lot's area (`MIN_DRAINAGE_RATIO`). Lots inside a FEMA flood zone are exempt |
 | How far counts as "shortly uphill" | **500 m** of flow path                                                                   |
 | What counts as a flood risk area   | **Clusters of drainage 311 complaints** (all complaint types) **and FEMA flood zones** (AE and A) |
 | Which lots are analyzed            | **All 3,210 lots** in the blight spreadsheet. Lots with no reuse recommendation are labeled "Undesignated Blighted Lot" on the map |
@@ -45,7 +47,7 @@ Park and housing suggestions are described in [park_housing_plan.md](park_housin
 | `places.py`     | Downloads schools, houses of worship, parks, and community gardens from OpenStreetMap once and caches them as CSVs     |
 | `clusters.py`   | DBSCAN clustering and cluster outlines                                                                   |
 | `elevation.py`  | Downloads and caches the 5 m elevation grid                                                              |
-| `flow.py`       | Flow directions and the downhill trace for each lot                                                      |
+| `flow.py`       | Flow directions, the downhill trace for each lot, and the land that drains into it                       |
 | `map.py`        | Runs everything and builds `map.html`                                                                    |
 
 ### Settings
@@ -58,6 +60,7 @@ CLUSTER_DISTANCE_M = 200      # DBSCAN neighbor distance
 CLUSTER_MIN_COUNT = 3         # complaints or lots within that distance, own included
 CLUSTER_OUTLINE_M = 100       # shading drawn around each clustered point
 MAX_FLOW_DISTANCE_M = 500     # how far downhill to trace from each lot
+MIN_DRAINAGE_RATIO = 5        # drainage area / lot area needed for bioretention
 ```
 
 If `STUDY_AREA_LATLON` or `DEM_CELL_M` changes, delete `data/dem_tiles/`, `data/jackson_dem_5m.tif`, and `data/jackson_flow_direction_5m.tif` so they are rebuilt for the new grid.
@@ -89,7 +92,7 @@ These take about 30 s and are cached in `data/jackson_flow_direction_5m.tif`, be
 For each blighted lot:
 
 1. Find the lot's 5 m cell.
-2. If the lot is **already inside** a drainage report cluster, record that and don't trace. It is not "uphill" of the flood area, but it is still marked Bioretention Suggested, and it may matter for the constructed-wetlands question.
+2. If the lot is **already inside** a drainage report cluster, record that and don't trace. It is not "uphill" of the flood area, but it is still a bioretention candidate, and it may matter for the constructed-wetlands question.
 3. Otherwise, follow the flow directions downhill (`trace_downhill`) until the path enters a drainage report cluster, leaves the map, reaches a sink, or passes 500 m. Distance is measured along the path, so a diagonal step counts 7.1 m and a straight step 5 m.
 
 Tracing all lots takes about a second, so results are recomputed on every run and never go stale when settings change. They are written to `data/lot_flow.csv`:
@@ -101,6 +104,10 @@ Tracing all lots takes about a second, so results are recomputed on every run an
 | `drains_into`                                | The flood risk areas the downhill path first enters within 500 m (blank if none, or if the lot is inside one) |
 | `flow_distance_m`                            | Path length to the first flood risk area cell (blank if none)                                  |
 | `elevation_drop_m`                           | Lot elevation minus elevation where the path enters the area (from the raw elevation data)     |
+| `drainage_area_m2`                           | Land whose surface water flows onto the parcel, the parcel included                            |
+| `drainage_ratio`                             | That area divided by the parcel's area                                                         |
+
+**Drainage area** (`drainage_areas`). The trace starts from a point, but the drainage area is for the whole parcel. pysheds counts the cells that drain through every cell. All the water reaching a parcel also leaves it, so adding up that count at the cells where water leaves gives the land draining in. Water that leaves and comes back within 500 m is counted once. A ratio of 1 means only rain falling on the lot itself.
 
 ### Schools, houses of worship, parks, and community gardens (`places.py`)
 
@@ -132,10 +139,10 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 | FEMA Flood Zone               | Pale blue shading with a dashed edge for the 100-year floodplain (zones AE and A), merged by zone and simplified to within 5 m; hover shows the zone and what it means |
 | Drainage Report Cluster         | Blue shading 100 m around clustered addresses; tooltip shows complaints and addresses        |
 | Blighted Lot Cluster (off by default) | Gray shading 100 m around clustered lots; tooltip shows the number of lots           |
-| Undesignated Blighted Lot     | Gray dots: blighted lots with no reuse recommendation (not bioretention, a park, housing, a pocket park, or agriculture); popup starts with the address, "Suggested use: None yet", and why, then parcel, zoning, lot size, blight case, building on record, and brownfield screening |
+| Undesignated Blighted Lot     | Gray dots: blighted lots with no reuse recommendation (not bioretention, a park, housing, a pocket park, or agriculture); popup starts with the address, "Suggested use: None yet", and why, then parcel, zoning, lot size, drainage area, blight case, building on record, and brownfield screening |
 | Drainage Report (off by default) | Small navy dots; popup shows address and complaint count                                  |
-| Bioretention Suggested        | Blue dots for lots inside or uphill of a drainage report cluster or FEMA flood zone; popup starts with "Suggested use: Bioretention" and why, including flow distance and elevation drop for uphill lots, then the same lot details |
-| Flow Path                    | Dark blue lines from each uphill lot to where it enters a drainage report cluster              |
+| Bioretention Suggested        | Blue dots for lots inside or uphill of a drainage report cluster or FEMA flood zone that pass the drainage area test; popup starts with "Suggested use: Bioretention" and why, including flow distance and elevation drop for uphill lots, then the same lot details |
+| Flow Path                    | Dark blue lines from each uphill bioretention lot to where its water enters a flood risk area  |
 | Existing School (off by default) | White pins with a gray outline and graduation cap icon for the 128 named schools; popup shows the name |
 | Existing House of Worship (off by default) | White pins with a gray outline and building icon for the 305 named houses of worship; popup shows the name |
 | Existing Park (off by default)        | White pins with a green outline and tree icon at the center of the 48 named parks; popup shows the name |
@@ -148,7 +155,10 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 - **Blighted lots:** 142 clusters cover 2,869 lots (89%) and about 39 km². Blighted lots are much denser than complaints, so the same rule groups almost all of them. In west Jackson the clusters chain into long bands, and the largest holds 516 lots. A typical cluster is about 500 m across.
 
 **Flow tracing:**
-- 975 blighted lots sit inside a flood risk area, and 1,516 drain into one within 500 m. Together, these **2,491 lots (78% of blighted lots) are marked Bioretention Suggested**.
+- 975 blighted lots sit inside a flood risk area, and 1,516 drain into one within 500 m. Together, these 2,491 lots (78% of blighted lots) are the bioretention candidates.
+- **1,084 of them (34% of blighted lots) are marked Bioretention Suggested**: all 466 inside a FEMA flood zone, and 618 others with a drainage area at least 5 times the lot. 245 of the 466 are under 5 times and are kept only by the exemption.
+- The other 1,407 get another use: 1,072 drain into a flood risk area, and 335 are inside a drainage report cluster (see [park_housing_plan.md](park_housing_plan.md)).
+- Outside FEMA zones, the median candidate's drainage area is 2.6 times its own area. 186 are between 4 and 6 times, so small errors in the elevation data could move them across the line.
 - By area: 658 lots are inside a drainage report cluster and 466 inside a FEMA flood zone (149 are in both). 613 drain first into a drainage report cluster and 918 into a FEMA flood zone (15 enter both at once).
 - Adding FEMA zones added 903 lots, all draining into a FEMA zone, and removed none. Before, 1,588 lots (49%) were marked from drainage report clusters alone.
 - The uphill lots' median path is 163 m with a 3.8 m drop.
@@ -172,6 +182,8 @@ When last checked, before 211 lots were moved, only 18 of the 925 uphill lots' p
 
 **Cluster masks:** All 1,137 clustered complaint addresses fall inside the drainage report shading, and none of the 457 unclustered addresses do.
 
+**Drainage areas:** A second method, walking uphill cell by cell from each of the 3,163 parcels, gave the same areas. Three differed by less than 0.1%, where water leaves a lot and comes back after more than 500 m.
+
 **Hand-checked lots:** Five paths were drawn over the USGS topo map. Each runs down a street or along a mapped creek into its cluster, and each ends lower than it starts. This check was done against the first version's flood clusters (see below). The flow directions are unchanged since then. Under the current clusters, 3706 Skyline Dr and 1345 Winnrose St drain into a cluster. 4624 Hanging Moss Rd and 840 Myrtlewood Dr now sit inside a cluster, and 3938 Oakhill Dr is not flagged.
 
 ## Changes from the first version
@@ -186,7 +198,8 @@ When last checked, before 211 lots were moved, only 18 of the 925 uphill lots' p
 - **Surface flow only.** The elevation data doesn't know about storm sewers. Traces show where water goes once pipes are full, which is the flooding case, but deliverables should say "surface flow".
 - **One point per lot.** Each lot is traced from its geocoded point, not its whole parcel.
 - **Complaints aren't floods.** 311 reports reflect who calls the city as well as where water collects. FEMA zones are now a second flood source that balances this.
-- **FEMA zones are large.** They follow whole creek floodplains, so many more lots drain into one than into a complaint cluster. Bioretention lots aren't suggested for housing, so this cut Housing Suggested roughly in half (see [park_housing_plan.md](park_housing_plan.md)).
+- **FEMA zones are large.** They follow whole creek floodplains, so many more lots drain into one than into a complaint cluster.
+- **Drainage areas ignore curbs and storm drains**, which can send street runoff to a lot or carry it away. They also count all land alike, though pavement and roofs shed far more water than lawns.
 
 ## Later
 

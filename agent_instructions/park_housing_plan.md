@@ -15,7 +15,7 @@ Supports **Priority 2: Community Amenities** (parks within walking distance) and
 | Outdoor Agriculture Suggested       | Pink dot          | A lot with no other use, in a district that allows agriculture, that isn't a confirmed or likely brownfield |
 | Indoor Agriculture Suggested        | Purple dot        | A lot with no other use that is zoned commercial, industrial, or Highway 80 mixed use (C80-MU), or is a confirmed or likely brownfield |
 
-Popups on every blighted lot layer, including Undesignated Blighted Lot and Bioretention Suggested, start with the lot's address, **Suggested use**, and **Why**, then show the parcel, zoning, lot size, blight case type, and whether there is a building on record. Each lot gets one use, in this order: park (with or without bioretention), bioretention, housing, pocket park, outdoor or indoor agriculture, or "None yet". For a park, Why gives its rank and the residents it newly serves. For "None yet", Why lists the housing checks the lot fails, such as "no park is within a 10 minute walk".
+Popups on every blighted lot layer, including Undesignated Blighted Lot and Bioretention Suggested, start with the lot's address, **Suggested use**, and **Why**, then show the parcel, zoning, lot size, drainage area, blight case type, and whether there is a building on record. Each lot gets one use, in this order: park (with or without bioretention), bioretention, housing, pocket park, outdoor or indoor agriculture, or "None yet". For a park, Why gives its rank and the residents it newly serves. For housing, pocket parks, agriculture, and "None yet", Why says what rules out bioretention. For agriculture and "None yet", it also lists the housing checks the lot fails, such as "no park is within a 10 minute walk".
 
 ## Decisions
 
@@ -26,7 +26,7 @@ Popups on every blighted lot layer, including Undesignated Blighted Lot and Bior
 | Choosing sites        | **Most new residents first**, one lot at a time                                                     |
 | Number of sites       | **40** (`PRIORITY_PARK_COUNT`); was 50, then 100                                                    |
 | Housing lot size      | **At least 5,000 sq ft** (`MIN_HOUSING_LOT_SQFT`), measured from the parcel outline. Smaller lots that pass every other housing check are suggested for pocket parks |
-| Bioretention lots     | Can be priority parks, with bioretention. Otherwise they stay Bioretention Suggested, not housing  |
+| Bioretention lots     | Can be priority parks, with bioretention. Otherwise they stay Bioretention Suggested, not housing. Lots in or uphill of a flood risk area whose drainage area is under 5 times the lot aren't bioretention lots, so they can take any use (see [flow_tracing_plan.md](flow_tracing_plan.md)) |
 
 **Why not k-means?** K-means finds the middle of groups of homes, not the lots that reach the most homes. In a test on the blighted and vacant lot lists, 50 k-means sites served 3,655 new homes, and 50 sites picked by coverage served 7,531. Covering every home isn't possible either: 23% of unserved homes had no listed lot within a 400 m walk. This test used a 5 minute walk.
 
@@ -68,17 +68,19 @@ From the [zoning ordinance](https://jacksonms.gov/wp-content/uploads/2026/06/COJ
 - The 40 sites raise residents within a 10 minute walk of a park from **30.7% to 50.7%**, about 28,800 more people. The first site adds 1,659, the 10th adds 969, and the 40th adds 356.
 - **No other set of 40 candidate lots reaches more people.** Picking one site at a time can fall short of the best set, so the result was checked with an exact solver, which found the same total.
 - The ceiling is 55.4%: that is the share served if all 284 candidate lots (no building on record, zoned for a park) became parks.
-- 34 of the 40 include bioretention. None has a building on record. 7 are possible brownfields and none is likely.
+- 15 of the 40 include bioretention. None has a building on record. 7 are possible brownfields and none is likely.
 - 35 of the 40 were also among the earlier 100 sites.
-- 417 other lots are marked Housing Suggested, and 40 more, from 1,780 to 4,955 sq ft, are marked Pocket Park Suggested. 187 of the 3,210 blighted lots are under 5,000 sq ft. A 10 minute walk lets in far more lots than a 5 minute one, which would give 158 housing lots and 15 pocket parks.
-- 30 of the 40 pocket park lots have a building on record, so they would need a teardown, unlike priority park sites. 8 are possible brownfields.
-- **248 lots are marked for agriculture: 191 outdoor and 57 indoor.** That leaves 8 of the 3,210 without a use: 4 in mixed-use districts (2 UTC, 2 UV), 3 in special use districts, and 1 with no zoning on record.
-- **Outdoor (191):** nearly all in R-1 (89), R-1A (82), and R-2 (12). All of them miss out on housing because no park is within a 10 minute walk.
-  - They run from 3,904 sq ft to 23 acres, with a median of 12,681 sq ft. 15 are an acre or more.
-  - 175 have a building on record. 153 of the buildings date from before 1978, so lead in the soil is a real possibility. 52 are possible brownfields.
-- **Indoor (57):** 51 are commercial or industrial, mostly C-2 (20), I-1 (16), and C-3 (9). 5 are C80-MU. The other is a former gas station zoned R-1.
-  - They run from 2,768 sq ft to 11 acres, with a median of about 21,950 sq ft. 52 have a building on record that might be reused.
-  - 1 is a confirmed brownfield, 6 are likely, and 23 are possible.
+- 1,225 other lots are marked Housing Suggested, and 88 more, from 1,657 to 4,955 sq ft, are marked Pocket Park Suggested. 187 of the 3,210 blighted lots are under 5,000 sq ft.
+- **808 of the housing lots are in or uphill of a flood risk area**, but too little land drains into them for bioretention. 179 of them are inside a drainage report cluster, so check for ponding before building there. None is in a FEMA flood zone.
+- 1 housing lot is a confirmed brownfield, 3 are likely, and 338 are possible.
+- 72 of the 88 pocket park lots have a building on record, so they would need a teardown, unlike priority park sites. 20 are possible brownfields.
+- **770 lots are marked for agriculture: 675 outdoor and 95 indoor.** That leaves 18 of the 3,210 without a use: 7 in Highway 80 residential districts (C80-R1 and C80-R4), 6 in mixed-use districts (2 UTC, 2 UV, 2 CBD), 4 in special use districts, and 1 with no zoning on record.
+- **Outdoor (675):** mostly in R-1A (345), R-1 (253), and R-4 (47). 663 miss out on housing because no park is within a 10 minute walk.
+  - They run from 2,619 sq ft to 23 acres, with a median of 12,119 sq ft. 26 are an acre or more.
+  - 641 have a building on record. 571 of the buildings date from before 1978, so lead in the soil is a real possibility. 185 are possible brownfields.
+- **Indoor (95):** mostly C-2 (29), I-1 (22), and C-3 (18). 5 are C80-MU.
+  - They run from 2,768 sq ft to 11 acres, with a median of about 21,500 sq ft. 86 have a building on record that might be reused.
+  - 2 are confirmed brownfields, 13 are likely, and 34 are possible.
 
 How the choice of sites compares, as the share of residents within a walk of a park:
 
@@ -91,7 +93,8 @@ How the choice of sites compares, as the share of residents within a walk of a p
 | 100 sites picked for a 5 minute walk (before) | 25.8% | 54.1% |
 
 Earlier versions:
-- Before FEMA flood zones became a bioretention target, 362 lots were Housing Suggested and 35 were Pocket Park Suggested. Lots that drain into a FEMA zone are now Bioretention Suggested instead.
+- Before the drainage area test, 2,491 lots were Bioretention Suggested, 417 were Housing Suggested, 40 were Pocket Park Suggested, 248 were suggested for agriculture, and 8 had no use. 34 of the 40 park sites included bioretention. The 40 sites themselves haven't changed.
+- Before FEMA flood zones became a bioretention target, 362 lots were Housing Suggested and 35 were Pocket Park Suggested. Lots that drain into a FEMA zone then became Bioretention Suggested.
 - Before parks were kept off lots with buildings, 50 sites picked for a 5 minute walk reached 27.4% (about 21,100 more people), but 44 of them needed a teardown.
 
 ## Known limitations

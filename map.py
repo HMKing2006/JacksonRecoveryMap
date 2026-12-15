@@ -1,5 +1,6 @@
 """Build map.html: drainage reports, blighted lots, their clusters, suggested uses for lots,
 possible brownfields, and schools, houses of worship, parks, and community gardens."""
+import math
 from html import escape
 from pathlib import Path
 
@@ -17,9 +18,10 @@ import places
 import public_layers
 import study_area
 from points import load_points
-from settings import MAX_FLOW_DISTANCE_M, MIN_HOUSING_LOT_SQFT
+from settings import MAX_FLOW_DISTANCE_M, MIN_DRAINAGE_RATIO, MIN_HOUSING_LOT_SQFT
 
 BASE_DIR = Path(__file__).resolve().parent
+SQUARE_FEET_PER_ACRE = 43560
 
 BLIGHT_SOURCE = {'filename': 'jackson-blight-all-wards-all.csv', 'encoding': 'utf-8-sig',
                  'latitude_column': 'Latitude', 'longitude_column': 'Longitude'}
@@ -166,14 +168,42 @@ def add_flood_zone_layer(map_object):
     ).add_to(map_object)
 
 
-def bioretention_reason(result):
-    """Explain why a lot is suggested for bioretention, or return None if it isn't."""
+def flood_risk_position(result):
+    """Say how a lot relates to the flood risk areas, or return None if it isn't in or uphill of one."""
     if result['inside']:
         return f"The lot is inside a {' and a '.join(result['inside'])}"
     if result['drains_into']:
         return (f"Water from the lot flows {result['flow_distance_m']} m downhill into a "
                 f"{' and a '.join(result['drains_into'])}, dropping {result['elevation_drop_m']} m")
     return None
+
+
+def suits_bioretention(result):
+    """True if a lot is in or uphill of a flood risk area and gets enough runoff to be worth treating.
+
+    Lots inside a FEMA flood zone count however little drains into them.
+    """
+    return flood_risk_position(result) is not None and (
+        'FEMA flood zone' in result['inside'] or result['drainage_ratio'] >= MIN_DRAINAGE_RATIO)
+
+
+def no_bioretention_reason(result):
+    """Explain why a lot isn't suggested for bioretention."""
+    position = flood_risk_position(result)
+    if position is None:
+        return f'Not in or within {MAX_FLOW_DISTANCE_M} m uphill of a flood risk area.'
+    # Rounded down, so a ratio just under the minimum doesn't read as meeting it.
+    ratio = math.floor(result['drainage_ratio'] * 10) / 10
+    return (f'{position}, but the land draining into the lot is only {ratio} times its own area, '
+            f'under the {MIN_DRAINAGE_RATIO} times needed for bioretention.')
+
+
+def drainage_area_text(result):
+    """The land draining into a lot, for its popup."""
+    square_feet = result['drainage_area_m2'] * parcels.SQUARE_FEET_PER_SQUARE_METER
+    acres = square_feet / SQUARE_FEET_PER_ACRE
+    area = f'{square_feet:,.0f} sq ft' if acres < 1 else f'{acres:,.1f} acres'
+    return f"{area} ({math.floor(result['drainage_ratio'] * 10) / 10:,} times the lot)"
 
 
 def agriculture_use(parcel, brownfield):
@@ -211,26 +241,27 @@ def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_
     for index, (parcel, sqft, result, brownfield) in enumerate(
             zip(lot_parcels, lot_sqft, flow_results, lot_brownfields)):
         park = parks_by_parcel.get(parcel['parcel_f'])
-        water = bioretention_reason(result)
+        position = flood_risk_position(result)
         if park:
             why = (f"Ranked {park['rank']} of {len(priority_parks)} park sites: puts "
                    f"{park['residents']:,} more residents within a 10 minute walk of a park, "
                    'with no building to tear down.')
             if park['bioretention']:
-                uses.append(('Park with bioretention', f'{why} {water}, so include bioretention.'))
+                uses.append(('Park with bioretention', f'{why} {position}, so include bioretention.'))
             else:
                 uses.append(('Park', why))
-        elif water:
-            uses.append(('Bioretention', f'{water}.'))
+        elif suits_bioretention(result):
+            uses.append(('Bioretention', f'{position}.'))
         elif index in housing:
-            uses.append(('Housing', f"Zoned for homes, {sqft:,.0f} sq ft, not in or uphill of a "
-                         'flood risk area, gently sloped, and within a 10 minute walk of a park.'))
+            uses.append(('Housing', f'Zoned for homes, {sqft:,.0f} sq ft, gently sloped, and within '
+                         f'a 10 minute walk of a park. {no_bioretention_reason(result)}'))
         elif index in pocket:
             uses.append(('Pocket park', f'Passes every housing check, but at {sqft:,.0f} sq ft it is '
-                         f'under the {MIN_HOUSING_LOT_SQFT:,} sq ft minimum for a house.'))
+                         f'under the {MIN_HOUSING_LOT_SQFT:,} sq ft minimum for a house. '
+                         f'{no_bioretention_reason(result)}'))
         else:
-            why_not = (f'Not in or within {MAX_FLOW_DISTANCE_M} m uphill of a flood risk area, and not '
-                       f"suited to housing because {' and '.join(housing_problems[index])}.")
+            why_not = (f'{no_bioretention_reason(result)} Not suited to housing because '
+                       f"{' and '.join(housing_problems[index])}.")
             agriculture = agriculture_use(parcel, brownfield)
             if agriculture:
                 use, why = agriculture
@@ -241,12 +272,13 @@ def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_
     return uses
 
 
-def lot_details(lot, parcel, brownfield, sqft, suggested_use):
+def lot_details(lot, parcel, brownfield, sqft, flow_result, suggested_use):
     """Popup details shared by every blighted lot layer, in the order they are shown.
 
     lot, parcel: one pair from parcels.match_to_parcels.
     brownfield: the lot's result from brownfields.classify.
-    sqft: the lot's area in square feet, from parcels.area_sqft.
+    sqft: the lot's area in square feet.
+    flow_result: the lot's result from flow.trace_lots, with its drainage area.
     suggested_use: the lot's (use, why) from suggested_uses.
     """
     row = lot[2]
@@ -255,6 +287,7 @@ def lot_details(lot, parcel, brownfield, sqft, suggested_use):
             'Parcel': parcel['parcel_f'],
             'Zoning': parcel['zoneclass'].strip() or 'Not recorded',
             'Lot size': f'{sqft:,.0f} sq ft',
+            'Drainage area': drainage_area_text(flow_result),
             'Blight case': row['Action Type'],
             'Building on record': 'Yes' if parcel['bm_bld_typ'].strip() else 'No',
             'Brownfield': brownfields.label(brownfield),
@@ -289,11 +322,11 @@ def indoor_growing_note(parcel, brownfield):
 
 
 def add_bioretention_layers(map_object, lots, lot_popups, flow_results, lot_brownfields):
-    """Mark lots inside or uphill of a flood risk area, and draw the uphill lots' flow paths.
+    """Mark lots suggested for bioretention, and draw the uphill lots' flow paths.
 
     lot_popups: lot_details for each lot.
     """
-    suggested = [index for index, result in enumerate(flow_results) if bioretention_reason(result)]
+    suggested = [index for index, result in enumerate(flow_results) if suits_bioretention(result)]
 
     paths = [{'type': 'Feature', 'properties': {},
               'geometry': {'type': 'LineString',
@@ -403,29 +436,40 @@ def main():
                    'FEMA flood zone': clusters.outlines_to_mask(
                        public_layers.load_layer('flood_zones')[0])}
     flow_results = flow.trace_lots(blighted_lots, flood_areas)
+    lot_shapes = parcels.merged_shapes(lot_parcels, parcel_layer)
+    drainage_areas = flow.drainage_areas(lot_shapes)
+    for parcel, result in zip(lot_parcels, flow_results):
+        parcel_id = parcel['parcel_f']
+        result['drainage_area_m2'] = round(drainage_areas[parcel_id])
+        result['drainage_ratio'] = round(drainage_areas[parcel_id] / lot_shapes[parcel_id].area, 3)
     flow.write_lot_flow_csv(blighted_lots, flow_results)
     inside_count = sum(bool(result['inside']) for result in flow_results)
     uphill_count = sum(bool(result['drains_into']) for result in flow_results)
-    print(f'Bioretention suggested for {inside_count + uphill_count} blighted lots: '
-          f'{inside_count} inside a flood risk area, {uphill_count} draining into one '
+    print(f'{inside_count + uphill_count} blighted lots are in or uphill of a flood risk area: '
+          f'{inside_count} inside one, {uphill_count} draining into one '
           f'within {MAX_FLOW_DISTANCE_M} m')
     for name in flood_areas:
         print(f"  {name}: {sum(name in result['inside'] for result in flow_results)} inside, "
               f"{sum(name in result['drains_into'] for result in flow_results)} draining into one")
+    bioretention = [suits_bioretention(result) for result in flow_results]
+    print(f'Bioretention suits {sum(bioretention)} of them; the other '
+          f'{inside_count + uphill_count - sum(bioretention)} are outside a FEMA flood zone and have a '
+          f'drainage area under {MIN_DRAINAGE_RATIO} times the lot')
     lot_brownfields = brownfields.classify(blighted_lots, lot_parcels)
     brownfields.write_lot_brownfields_csv(blighted_lots, lot_parcels, lot_brownfields)
     tiers = [brownfield['tier'] for brownfield in lot_brownfields]
     print(f"Brownfields among blighted lots: {tiers.count('confirmed')} confirmed, "
           f"{tiers.count('likely')} likely, "
           f"{tiers.count('possible')} possible")
-    lot_sqft = parcels.area_sqft(lot_parcels, parcel_layer)
+    lot_sqft = np.array([lot_shapes[parcel['parcel_f']].area for parcel in lot_parcels]
+                        ) * parcels.SQUARE_FEET_PER_SQUARE_METER
     priority_parks, housing_lots, pocket_parks, housing_problems = parks.suggest_uses(
         blighted_lots, lot_parcels, lot_sqft,
-        [bioretention_reason(result) is not None for result in flow_results], parcel_layer)
+        bioretention, parcel_layer)
     lot_uses = suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_lots,
                               pocket_parks, housing_problems, lot_brownfields)
     lot_popups = [lot_details(*details) for details in zip(
-        blighted_lots, lot_parcels, lot_brownfields, lot_sqft, lot_uses)]
+        blighted_lots, lot_parcels, lot_brownfields, lot_sqft, flow_results, lot_uses)]
 
     jackson_coords = [32.2988, -90.1848]
     m = folium.Map(location=jackson_coords, zoom_start=12, tiles=None, prefer_canvas=True)
