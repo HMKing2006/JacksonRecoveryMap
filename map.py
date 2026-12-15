@@ -58,8 +58,8 @@ FLOOD_ZONE_MEANINGS = {
 FLOOD_ZONE_SIMPLIFY_M = 5
 
 # OpenStreetMap place type -> (layer name, color, Font Awesome icon, shown when the map opens)
-PLACE_LAYERS = {'schools': ('School', GRAY, 'graduation-cap', False),
-                'worship': ('House of Worship', GRAY, 'place-of-worship', False),
+PLACE_LAYERS = {'schools': ('Existing School', GRAY, 'graduation-cap', False),
+                'worship': ('Existing House of Worship', GRAY, 'place-of-worship', False),
                 'parks': ('Existing Park', GREEN, 'tree', False),
                 'gardens': ('Existing Community Garden', AQUA, 'seedling', True)}
 
@@ -375,8 +375,8 @@ def legend_categories():
              (label, swatch(f'width:16px;height:16px;border-radius:50%;border:3px solid {color}'))
              for label, _, color in BROWNFIELD_RINGS]),
         ('Community Anchors', 'diamond', GRAY, 'Schools and houses of worship that exist today.', [
-            ('School', pin_swatch(GRAY, 'graduation-cap', True)),
-            ('House of Worship', pin_swatch(GRAY, 'place-of-worship', True))]),
+            ('Existing School', pin_swatch(GRAY, 'graduation-cap', True)),
+            ('Existing House of Worship', pin_swatch(GRAY, 'place-of-worship', True))]),
         ('Blight', 'house-chimney-crack', GRAY, 'Where blighted lots cluster, and lots with no suggestion yet.', [
             ('Blighted Lot Cluster', area_swatch(GRAY, f'solid {GRAY}')),
             ('Undesignated Blighted Lot', dot_swatch(LIGHT_GRAY))]),
