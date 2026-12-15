@@ -178,7 +178,7 @@ When last checked, before 211 lots were moved, only 18 of the 925 uphill lots' p
 - **Surface flow only.** The elevation data doesn't know about storm sewers. Traces show where water goes once pipes are full, which is the flooding case, but deliverables should say "surface flow".
 - **One point per lot.** Each lot is traced from its geocoded point, not its whole parcel.
 - **Complaints aren't floods.** 311 reports reflect who calls the city as well as where water collects. FEMA zones are now a second flood source that balances this.
-- **FEMA zones are large.** They follow whole creek floodplains, so many more lots drain into one than into a complaint cluster. Bioretention lots aren't suggested for housing, so this cut Housing or Park Suggested roughly in half (see [park_housing_plan.md](park_housing_plan.md)).
+- **FEMA zones are large.** They follow whole creek floodplains, so many more lots drain into one than into a complaint cluster. Bioretention lots aren't suggested for housing, so this cut Housing Suggested roughly in half (see [park_housing_plan.md](park_housing_plan.md)).
 
 ## Later
 

@@ -17,7 +17,7 @@ Every blighted lot popup, on every layer, shows the lot's suggested use and why 
 - **Brownfield**: e.g. "Confirmed: Manufacturers and Power Generation", "Likely: Automotive Repair", "Possible: Illegal Dumping", or "Not flagged".
 - **Brownfield reason**: which county record or case triggered it, which EPA past use it matches, and the contaminants EPA lists for that use. Lots that aren't flagged say why not, or note a pre-1978 building.
 
-Bioretention Suggested and Priority Park Site with Rain Garden popups also show **Liner**: "Use an impermeable liner" for confirmed and likely brownfields, "Test the soil; use an impermeable liner if contaminated" for possible ones.
+Bioretention Suggested and Park with Bioretention Suggested popups also show **Liner**: "Use an impermeable liner" for confirmed and likely brownfields, "Test the soil; use an impermeable liner if contaminated" for possible ones.
 
 `data/lot_brownfields.csv` has one row per blighted lot: tier, EPA past uses, land use code, building type, year built, and the reason.
 
@@ -58,7 +58,7 @@ The county land use codes follow the Standard Land Use Coding Manual. Each code 
 - **889 possible brownfields**: 867 have a trash and debris case, 40 have a public or commercial building from before 1978, and 6 are within 50 m of an EPA reported brownfield. Some lots have more than one sign.
 - **2,030 other lots** have a pre-1978 building and get the lead and asbestos note.
 - **82 EPA reported brownfields** are in the study area. None of their points falls on a blighted lot's parcel.
-- Of the 2,491 Bioretention Suggested lots, 2 are confirmed, 22 are likely, and 679 are possible brownfields, so their popups carry a liner note. None of the 34 priority parks with a rain garden is a likely brownfield, and 6 are possible.
+- Of the 2,491 Bioretention Suggested lots, 2 are confirmed, 22 are likely, and 679 are possible brownfields, so their popups carry a liner note. None of the 34 priority parks with bioretention is a likely brownfield, and 6 are possible.
 - The other 7 confirmed and likely brownfields are suggested for indoor agriculture.
 
 ## Known limitations

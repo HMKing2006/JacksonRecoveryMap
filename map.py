@@ -192,7 +192,7 @@ def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_
                    housing_problems, lot_brownfields):
     """Return (suggested use, why) for each lot, or (None, why not) for a lot with no suggestion.
 
-    A lot gets one use, in this order: priority park site, bioretention, housing or a park,
+    A lot gets one use, in this order: priority park site, bioretention, housing,
     pocket park, outdoor or indoor agriculture (see agriculture_use). The other arguments come
     from flow.trace_lots, parks.suggest_uses, and brownfields.classify.
     """
@@ -208,14 +208,14 @@ def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_
             why = (f"Ranked {park['rank']} of {len(priority_parks)} park sites: puts "
                    f"{park['residents']:,} more residents within a 10 minute walk of a park, "
                    'with no building to tear down.')
-            if park['rain_garden']:
-                uses.append(('Priority park site with rain garden', f'{why} {water}, so add a rain garden.'))
+            if park['bioretention']:
+                uses.append(('Park with bioretention', f'{why} {water}, so include bioretention.'))
             else:
-                uses.append(('Priority park site', why))
+                uses.append(('Park', why))
         elif water:
             uses.append(('Bioretention', f'{water}.'))
         elif index in housing:
-            uses.append(('Housing or park', f"Zoned for homes, {sqft:,.0f} sq ft, not in or uphill of a "
+            uses.append(('Housing', f"Zoned for homes, {sqft:,.0f} sq ft, not in or uphill of a "
                          'flood risk area, gently sloped, and within a 10 minute walk of a park.'))
         elif index in pocket:
             uses.append(('Pocket park', f'Passes every housing check, but at {sqft:,.0f} sq ft it is '
@@ -302,20 +302,20 @@ def add_bioretention_layers(map_object, lots, lot_popups, flow_results, lot_brow
 
 def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, priority_parks,
                                 housing_lots, pocket_parks):
-    """Mark priority park sites, with and without a rain garden, lots for housing or a park,
+    """Mark priority park sites, with and without bioretention, lots for housing,
     and lots too small for housing that suit a pocket park."""
-    add_point_layer(map_object, 'Housing or Park Suggested', [
+    add_point_layer(map_object, 'Housing Suggested', [
         (*lots[index][:2], lot_popups[index]) for index in housing_lots], dot(ORANGE))
     add_point_layer(map_object, 'Pocket Park Suggested', [
         (*lots[index][:2], lot_popups[index]) for index in pocket_parks], dot(GREEN))
-    for label, rain_garden, marker in [
-            ('Priority Park Site', False, pin(GREEN, 'star')),
-            ('Priority Park Site with Rain Garden', True, pin(BLUE, 'droplet'))]:
+    for label, bioretention, marker in [
+            ('Park Suggested', False, pin(GREEN, 'star')),
+            ('Park with Bioretention Suggested', True, pin(BLUE, 'droplet'))]:
         add_point_layer(map_object, label, [
             (*lots[park['index']][:2],
              {**lot_popups[park['index']],
-              **({'Liner': liner_note(lot_brownfields[park['index']])} if rain_garden else {})})
-            for park in priority_parks if park['rain_garden'] == rain_garden], marker)
+              **({'Liner': liner_note(lot_brownfields[park['index']])} if bioretention else {})})
+            for park in priority_parks if park['bioretention'] == bioretention], marker)
 
 
 def add_brownfield_layers(map_object, lots, lot_popups, lot_brownfields):
@@ -351,11 +351,11 @@ def legend_html():
                   (area, 'Drainage Report Clusters'), (dot_swatch(NAVY, 8), 'Drainage Report'),
                   (swatch(f'width:16px;height:3px;background:{FLOW_BLUE}'), 'Flow Paths'),
                   (dot_swatch(BLUE), 'Bioretention Suggested')],
-        'Parks': [(pin_swatch(GREEN, 'star'), 'Priority Park Site'),
-                  (pin_swatch(BLUE, 'droplet'), 'Priority Park Site with Rain Garden'),
+        'Parks': [(pin_swatch(GREEN, 'star'), 'Park Suggested'),
+                  (pin_swatch(BLUE, 'droplet'), 'Park with Bioretention Suggested'),
                   (dot_swatch(GREEN), 'Pocket Park Suggested'),
                   (pin_swatch(GREEN, 'tree', True), 'Parks (existing)')],
-        'Housing': [(dot_swatch(ORANGE), 'Housing or Park Suggested')],
+        'Housing': [(dot_swatch(ORANGE), 'Housing Suggested')],
         'Agriculture': [(dot_swatch(YELLOW), 'Outdoor Agriculture Suggested'),
                         (dot_swatch(PURPLE), 'Indoor Agriculture Suggested')],
         'Brownfields': [*((swatch(f'width:14px;height:14px;box-sizing:border-box;border-radius:50%;'
