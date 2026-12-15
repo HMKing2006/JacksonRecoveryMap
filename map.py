@@ -9,6 +9,7 @@ import folium
 import numpy as np
 import shapely
 
+import about
 import brownfields
 import clusters
 import flow
@@ -586,6 +587,7 @@ def main():
         under_dots=['Flow Path', *(label for label, _, _ in reversed(BROWNFIELD_RINGS)),
                     'Drainage Report Cluster', 'Blighted Lot Cluster', 'FEMA Flood Zone'])
     search.add_search(m, skip_layers=[label for label, _, _ in BROWNFIELD_RINGS])
+    about.add_about(m)
     m.save(BASE_DIR / 'map.html')
 
 
