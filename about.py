@@ -10,8 +10,10 @@ DESCRIPTION = ('A map of blighted lots in Jackson, Mississippi, with a suggested
                'parks, flood control, housing, or growing food.')
 
 CSS = """
-.about-open{position:fixed;right:10px;bottom:28px;z-index:999;border:0;border-radius:5px;padding:9px 13px;
-  background:#005a9e;color:#fff;font:500 13px/1.4 Poppins,system-ui,sans-serif;box-shadow:0 8px 20px rgba(8,45,76,.18)}
+/* Sits under the zoom buttons and matches them. */
+.about-open{position:fixed;left:10px;top:84px;z-index:999;box-sizing:border-box;width:34px;height:34px;padding:0;
+  background:#fff;background-clip:padding-box;border:2px solid rgba(0,0,0,.2);border-radius:4px;color:#333;font-size:14px}
+.about-open:hover{background-color:#f4f4f4}
 .about{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px);margin:auto;padding:0;overflow:auto;border:0;
   border-radius:10px;font:400 13px/1.5 Poppins,system-ui,sans-serif;color:#183d63;box-shadow:0 18px 48px rgba(20,57,93,.3)}
 .about::backdrop{background:rgba(7,40,74,.45)}
@@ -31,7 +33,8 @@ CSS = """
 """
 
 HTML = f"""
-<button id="about-open" class="about-open" type="button">About this map</button>
+<button id="about-open" class="about-open" type="button" title="About this map" aria-label="About this map">
+  <i class="fa-solid fa-info" aria-hidden="true"></i></button>
 <dialog id="about" class="about" aria-labelledby="about-title">
   <div class="about-top"><h2 id="about-title">{TITLE}</h2>
     <button id="about-close" type="button" aria-label="Close">&times;</button></div>
