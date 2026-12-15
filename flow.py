@@ -113,25 +113,38 @@ def trace_lots(lots, flood_areas):
             for latitude, longitude, _ in lots]
 
 
-def drainage_areas(shapes):
-    """Return {parcel ID: square meters of land whose surface water flows onto the parcel, itself included}.
+def drainage_areas(shapes, coefficients):
+    """Measure the land whose surface water flows onto each parcel, the parcel included.
 
+    Returns {parcel ID: (area, effective area)} in square meters. The effective area weights land
+    by the share of rain that runs off it, so 10 acres at 0.4 count as 4.
     shapes: {parcel ID: shape} from parcels.merged_shapes.
+    coefficients: every cell's runoff coefficient, from runoff.coefficient_grid.
     """
     flow_direction = compute_flow_directions()
     grid = Grid.from_raster(str(FLOW_DIRECTION_PATH))
-    # How many cells drain through each cell, its own included.
-    cells_through = np.asarray(grid.accumulation(grid.read_raster(str(FLOW_DIRECTION_PATH))))
+    directions = grid.read_raster(str(FLOW_DIRECTION_PATH))
+    weights = directions.astype('float64')
+    weights[:] = coefficients
+    # How many cells drain through each cell, its own included, plain and weighted by runoff.
+    cells_through = np.asarray(grid.accumulation(directions))
+    runoff_through = np.asarray(grid.accumulation(directions, weights=weights))
+    cell_area = DEM_CELL_M ** 2
 
     areas = {}
     for parcel_id, shape in shapes.items():
         cells = cells_inside(shape)
         # All the water that reaches the parcel leaves through its edge (or ends in a sink), so add
         # up the cells where it leaves for good. Water that comes back is counted on its last exit.
-        total = sum(cells_through[cell] for cell in cells if not any(
+        exits = [cell for cell in cells if not any(
             (row, column) in cells
-            for row, column, _ in trace_downhill(flow_direction, *cell, MAX_FLOW_DISTANCE_M)))
-        areas[parcel_id] = (total - len(cells)) * DEM_CELL_M ** 2 + shape.area
+            for row, column, _ in trace_downhill(flow_direction, *cell, MAX_FLOW_DISTANCE_M))]
+        # Swap the parcel's whole cells for its exact area.
+        upstream_cells = sum(cells_through[cell] for cell in exits) - len(cells)
+        own_runoff = sum(coefficients[cell] for cell in cells)
+        upstream_runoff = sum(runoff_through[cell] for cell in exits) - own_runoff
+        areas[parcel_id] = (upstream_cells * cell_area + shape.area,
+                            upstream_runoff * cell_area + own_runoff / len(cells) * shape.area)
     return areas
 
 
@@ -161,7 +174,8 @@ def path_to_latlon(path):
 def write_lot_flow_csv(lots, results):
     """Save one row per lot with its flow tracing result and drainage area."""
     columns = ['parcel', 'address', 'latitude', 'longitude', 'inside', 'drains_into',
-               'flow_distance_m', 'elevation_drop_m', 'drainage_area_m2', 'drainage_ratio']
+               'flow_distance_m', 'elevation_drop_m', 'drainage_area_m2', 'drainage_ratio',
+               'effective_drainage_area_m2', 'effective_drainage_ratio']
     with LOT_FLOW_PATH.open('w', newline='') as output:
         writer = csv.DictWriter(output, fieldnames=columns)
         writer.writeheader()

@@ -11,7 +11,7 @@ Supports **Priority 1: Green Floodwater Infrastructure** in *Land Reuse Principl
 1. **Drainage report clusters**: blue shading where drainage 311 complaints are concentrated.
 2. **Blighted lot clusters**: gray shading where blighted lots are concentrated.
 3. **Downhill flow tracing**: for every blighted lot, follows the path surface water takes downhill for up to **500 m**. Lots whose path enters a flood risk area (a drainage report cluster or a FEMA flood zone), and lots already inside one, are candidates for a retention basin, bioswale, or rain garden.
-4. **Drainage area test**: measures the land that drains into each lot. Candidates are marked **Bioretention Suggested** if that land is at least **5 times** the lot's own area, or if they are inside a FEMA flood zone. The rest are open to other uses.
+4. **Drainage area test**: measures the land that drains into each lot, weighted by how much of the rain on it runs off (the **effective drainage area**). Candidates are marked **Bioretention Suggested** if that is at least **2 times** the lot's own area, or if they are inside a FEMA flood zone. The rest are open to other uses.
 5. **Schools, houses of worship, parks, and community gardens**: pin markers from OpenStreetMap, for Priority 2 (community amenities) and Priority 3 (infill housing).
 
 Flood risk areas are both drainage report clusters and FEMA special flood hazard areas (the 100-year floodplain), treated the same way. A trace stops at the first flood risk area it enters, and the popup names which kind it was.
@@ -25,7 +25,8 @@ Park and housing suggestions are described in [park_housing_plan.md](park_housin
 | Elevation source                   | USGS 3DEP elevation service, resampled to **5 m** cells                                  |
 | Flow library                       | **pysheds**                                                                              |
 | Question asked per lot             | **Downhill trace** from the lot, to see whether its water reaches a flood risk area, and its **upstream drainage area**, to see whether enough water reaches it |
-| How much runoff bioretention needs | Drainage area, the lot included, at least **5 times** the lot's area (`MIN_DRAINAGE_RATIO`). Lots inside a FEMA flood zone are exempt |
+| How much runoff bioretention needs | Effective drainage area, the lot included, at least **2 times** the lot's area (`MIN_EFFECTIVE_DRAINAGE_RATIO`). Lots inside a FEMA flood zone are exempt |
+| Runoff coefficients | Midpoints of the ranges in the **Mississippi DOT** drainage manual, the same as the federal HEC-22 manual's, matched to the city's 2019 land use |
 | How far counts as "shortly uphill" | **500 m** of flow path                                                                   |
 | What counts as a flood risk area   | **Clusters of drainage 311 complaints** (all complaint types) **and FEMA flood zones** (AE and A) |
 | Which lots are analyzed            | **All 3,210 lots** in the blight spreadsheet. Lots with no reuse recommendation are labeled "Undesignated Blighted Lot" on the map |
@@ -48,6 +49,7 @@ Park and housing suggestions are described in [park_housing_plan.md](park_housin
 | `clusters.py`   | DBSCAN clustering and cluster outlines                                                                   |
 | `elevation.py`  | Downloads and caches the 5 m elevation grid                                                              |
 | `flow.py`       | Flow directions, the downhill trace for each lot, and the land that drains into it                       |
+| `runoff.py`     | Runoff coefficients by land use                                                                          |
 | `map.py`        | Runs everything and builds `map.html`                                                                    |
 
 ### Settings
@@ -60,7 +62,7 @@ CLUSTER_DISTANCE_M = 200      # DBSCAN neighbor distance
 CLUSTER_MIN_COUNT = 3         # complaints or lots within that distance, own included
 CLUSTER_OUTLINE_M = 100       # shading drawn around each clustered point
 MAX_FLOW_DISTANCE_M = 500     # how far downhill to trace from each lot
-MIN_DRAINAGE_RATIO = 5        # drainage area / lot area needed for bioretention
+MIN_EFFECTIVE_DRAINAGE_RATIO = 2  # effective drainage area / lot area needed for bioretention
 ```
 
 If `STUDY_AREA_LATLON` or `DEM_CELL_M` changes, delete `data/dem_tiles/`, `data/jackson_dem_5m.tif`, and `data/jackson_flow_direction_5m.tif` so they are rebuilt for the new grid.
@@ -106,8 +108,35 @@ Tracing all lots takes about a second, so results are recomputed on every run an
 | `elevation_drop_m`                           | Lot elevation minus elevation where the path enters the area (from the raw elevation data)     |
 | `drainage_area_m2`                           | Land whose surface water flows onto the parcel, the parcel included                            |
 | `drainage_ratio`                             | That area divided by the parcel's area                                                         |
+| `effective_drainage_area_m2`                 | The same land, weighted by its runoff coefficients                                             |
+| `effective_drainage_ratio`                   | The effective area divided by the parcel's area, which the bioretention test uses              |
 
-**Drainage area** (`drainage_areas`). The trace starts from a point, but the drainage area is for the whole parcel. pysheds counts the cells that drain through every cell. All the water reaching a parcel also leaves it, so adding up that count at the cells where water leaves gives the land draining in. Water that leaves and comes back within 500 m is counted once. A ratio of 1 means only rain falling on the lot itself.
+**Drainage area** (`drainage_areas`). The trace starts from a point, but the drainage area is for the whole parcel. pysheds counts the cells that drain through every cell. All the water reaching a parcel also leaves it, so adding up that count at the cells where water leaves gives the land draining in. Water that leaves and comes back within 500 m is counted once. A plain ratio of 1 means only rain falling on the lot itself.
+
+### Runoff (`runoff.py`)
+
+A parking lot sheds more rain than a lawn, so each cell is weighted by a runoff coefficient (C), the share of rain that runs off: 10 acres at 0.4 count as 4 effective acres. This is the area weighting used in the Rational Method.
+
+**Source.** The coefficients are the midpoints of the ranges in the [Mississippi DOT Roadway Design Drainage Manual](https://mdot.ms.gov/documents/Roadway%20Design/Standards/Manuals/MDOT%20Roadway%20Design%20Drainage%20Manual%20-%20NOVEMBER%202025.pdf) (November 2025, Figure 1.7-A). Table 4.1 of the Federal Highway Administration's [Urban Drainage Design Manual](https://transportation.ky.gov/Highway-Design/Drainage%20Manual/HEC-22(2024-02).pdf) (HEC-22, 4th edition, 2024) gives the same ranges for every type used here. The manuals leave the choice within each range to the engineer.
+
+| City land use (2019) | Type in the manuals | Range | C used |
+| --- | --- | --- | --- |
+| Low Density Residential | Single-family | 0.30–0.50 | 0.40 |
+| Medium Density Residential, Manufactured Home Residential | Multi-units, detached | 0.40–0.60 | 0.50 |
+| High Density Residential | Apartments | 0.50–0.70 | 0.60 |
+| Residential Estate, Suburban Rural | Suburban | 0.25–0.40 | 0.325 |
+| Low Intensity and General Commercial, Mixed Use, Adult Entertainment | Neighborhood business | 0.50–0.70 | 0.60 |
+| High Intensity and Downtown Commercial | Downtown business | 0.70–0.95 | 0.825 |
+| Light Industrial | Light industrial | 0.50–0.80 | 0.65 |
+| Heavy Industrial | Heavy industrial | 0.60–0.90 | 0.75 |
+| Parks/Open Space | Parks, cemeteries | 0.10–0.25 | 0.175 |
+| Agricultural/Vacant | Unimproved | 0.10–0.30 | 0.20 |
+| Public/Semi-Public | None; project's estimate | | 0.40 |
+| Water Bodies | None; all rain on water runs off | | 1.00 |
+
+**Streets** take the value of the nearest parcel. The manuals' land use values are taken to describe whole areas, streets and roofs included, so giving streets a pavement value too would count them twice. Land more than 50 m from any parcel, mostly outside the city's parcel map, counts as unimproved.
+
+**Why 2 times?** A drainage area of 5 times the lot, the first version of this test, is 2 effective times in a single-family neighborhood (5 × 0.40). No manual sets this number.
 
 ### Schools, houses of worship, parks, and community gardens (`places.py`)
 
@@ -139,7 +168,7 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 | FEMA Flood Zone               | Pale blue shading with a dashed edge for the 100-year floodplain (zones AE and A), merged by zone and simplified to within 5 m; hover shows the zone and what it means |
 | Drainage Report Cluster         | Blue shading 100 m around clustered addresses; tooltip shows complaints and addresses        |
 | Blighted Lot Cluster (off by default) | Gray shading 100 m around clustered lots; tooltip shows the number of lots           |
-| Undesignated Blighted Lot     | Gray dots: blighted lots with no reuse recommendation (not bioretention, a park, housing, a pocket park, or agriculture); popup starts with the address, "Suggested use: None yet", and why, then parcel, zoning, lot size, drainage area, blight case, building on record, and brownfield screening |
+| Undesignated Blighted Lot     | Gray dots: blighted lots with no reuse recommendation (not bioretention, a park, housing, a pocket park, or agriculture); popup starts with the address, "Suggested use: None yet", and why, then parcel, zoning, lot size, effective drainage area, blight case, building on record, and brownfield screening |
 | Drainage Report (off by default) | Small navy dots; popup shows address and complaint count                                  |
 | Bioretention Suggested        | Blue dots for lots inside or uphill of a drainage report cluster or FEMA flood zone that pass the drainage area test; popup starts with "Suggested use: Bioretention" and why, including flow distance and elevation drop for uphill lots, then the same lot details |
 | Flow Path                    | Dark blue lines from each uphill bioretention lot to where its water enters a flood risk area  |
@@ -156,9 +185,11 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 
 **Flow tracing:**
 - 975 blighted lots sit inside a flood risk area, and 1,516 drain into one within 500 m. Together, these 2,491 lots (78% of blighted lots) are the bioretention candidates.
-- **1,084 of them (34% of blighted lots) are marked Bioretention Suggested**: all 466 inside a FEMA flood zone, and 618 others with a drainage area at least 5 times the lot. 245 of the 466 are under 5 times and are kept only by the exemption.
-- The other 1,407 get another use: 1,072 drain into a flood risk area, and 335 are inside a drainage report cluster (see [park_housing_plan.md](park_housing_plan.md)).
-- Outside FEMA zones, the median candidate's drainage area is 2.6 times its own area. 186 are between 4 and 6 times, so small errors in the elevation data could move them across the line.
+- **1,063 of them (33% of blighted lots) are marked Bioretention Suggested**: all 466 inside a FEMA flood zone, and 597 others with an effective drainage area at least 2 times the lot. 250 of the 466 are under 2 times and are kept only by the exemption.
+- The other 1,428 get another use: 1,091 drain into a flood risk area, and 337 are inside a drainage report cluster (see [park_housing_plan.md](park_housing_plan.md)).
+- Outside FEMA zones, the median candidate's effective drainage area is 1.0 times its own area. 183 are between 1.6 and 2.4 times, so small errors in the data could move them across the line.
+- Weighting by runoff changed few lots, because most drainage areas average a coefficient of about 0.40. Against the plain 5 times test, which marked 1,084 lots, 12 were added and 33 dropped.
+- **How much the coefficients matter:** using the low end of every range would leave 497 lots outside FEMA zones, and the high end 709, instead of 597. Setting Public/Semi-Public to 0.25 or 0.60, or counting General Commercial as downtown business, changes 4 lots at most.
 - By area: 658 lots are inside a drainage report cluster and 466 inside a FEMA flood zone (149 are in both). 613 drain first into a drainage report cluster and 918 into a FEMA flood zone (15 enter both at once).
 - Adding FEMA zones added 903 lots, all draining into a FEMA zone, and removed none. Before, 1,588 lots (49%) were marked from drainage report clusters alone.
 - The uphill lots' median path is 163 m with a 3.8 m drop.
@@ -182,7 +213,7 @@ When last checked, before 211 lots were moved, only 18 of the 925 uphill lots' p
 
 **Cluster masks:** All 1,137 clustered complaint addresses fall inside the drainage report shading, and none of the 457 unclustered addresses do.
 
-**Drainage areas:** A second method, walking uphill cell by cell from each of the 3,163 parcels, gave the same areas. Three differed by less than 0.1%, where water leaves a lot and comes back after more than 500 m.
+**Drainage areas:** A second method, walking uphill cell by cell from each of the 3,163 parcels, gave the same plain and effective areas. Three plain areas differed by less than 0.1%, where water leaves a lot and comes back after more than 500 m.
 
 **Hand-checked lots:** Five paths were drawn over the USGS topo map. Each runs down a street or along a mapped creek into its cluster, and each ends lower than it starts. This check was done against the first version's flood clusters (see below). The flow directions are unchanged since then. Under the current clusters, 3706 Skyline Dr and 1345 Winnrose St drain into a cluster. 4624 Hanging Moss Rd and 840 Myrtlewood Dr now sit inside a cluster, and 3938 Oakhill Dr is not flagged.
 
@@ -199,7 +230,7 @@ When last checked, before 211 lots were moved, only 18 of the 925 uphill lots' p
 - **One point per lot.** Each lot is traced from its geocoded point, not its whole parcel.
 - **Complaints aren't floods.** 311 reports reflect who calls the city as well as where water collects. FEMA zones are now a second flood source that balances this.
 - **FEMA zones are large.** They follow whole creek floodplains, so many more lots drain into one than into a complaint cluster.
-- **Drainage areas ignore curbs and storm drains**, which can send street runoff to a lot or carry it away. They also count all land alike, though pavement and roofs shed far more water than lawns.
+- **Drainage areas ignore curbs and storm drains**, which can send street runoff to a lot or carry it away. Runoff coefficients come from 2019 land use, not measured pavement, so later demolition or paving isn't counted, and neither are soil and slope.
 
 ## Later
 

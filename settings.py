@@ -19,9 +19,11 @@ CLUSTER_OUTLINE_M = 100
 # "Shortly uphill": how far along the downhill flow path to look for a flood cluster.
 MAX_FLOW_DISTANCE_M = 500
 
-# Bioretention needs runoff to treat: the land draining into a lot, the lot included, must be at
-# least this many times the lot's own area. Lots inside a FEMA flood zone are exempt.
-MIN_DRAINAGE_RATIO = 5
+# Bioretention needs runoff to treat. A lot's effective drainage area, the land draining into it
+# (itself included) times the share of rain that runs off (see runoff.py), must be at least this
+# many times the lot's own area. Lots inside a FEMA flood zone are exempt. In a single-family
+# neighborhood, 2 means 5 times the lot's area of land.
+MIN_EFFECTIVE_DRAINAGE_RATIO = 2
 
 # A 10 minute walk, measured along streets: how close a home should be to a park. Used both to
 # pick priority park sites and to suggest housing.

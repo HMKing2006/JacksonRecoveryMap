@@ -16,9 +16,10 @@ import parcels
 import parks
 import places
 import public_layers
+import runoff
 import study_area
 from points import load_points
-from settings import MAX_FLOW_DISTANCE_M, MIN_DRAINAGE_RATIO, MIN_HOUSING_LOT_SQFT
+from settings import MAX_FLOW_DISTANCE_M, MIN_EFFECTIVE_DRAINAGE_RATIO, MIN_HOUSING_LOT_SQFT
 
 BASE_DIR = Path(__file__).resolve().parent
 SQUARE_FEET_PER_ACRE = 43560
@@ -184,7 +185,8 @@ def suits_bioretention(result):
     Lots inside a FEMA flood zone count however little drains into them.
     """
     return flood_risk_position(result) is not None and (
-        'FEMA flood zone' in result['inside'] or result['drainage_ratio'] >= MIN_DRAINAGE_RATIO)
+        'FEMA flood zone' in result['inside']
+        or result['effective_drainage_ratio'] >= MIN_EFFECTIVE_DRAINAGE_RATIO)
 
 
 def no_bioretention_reason(result):
@@ -192,18 +194,22 @@ def no_bioretention_reason(result):
     position = flood_risk_position(result)
     if position is None:
         return f'Not in or within {MAX_FLOW_DISTANCE_M} m uphill of a flood risk area.'
-    # Rounded down, so a ratio just under the minimum doesn't read as meeting it.
-    ratio = math.floor(result['drainage_ratio'] * 10) / 10
-    return (f'{position}, but the land draining into the lot is only {ratio} times its own area, '
-            f'under the {MIN_DRAINAGE_RATIO} times needed for bioretention.')
+    return (f"{position}, but its effective drainage area is only "
+            f"{round_down(result['effective_drainage_ratio'])} times its own area, under the "
+            f'{MIN_EFFECTIVE_DRAINAGE_RATIO} times needed for bioretention.')
+
+
+def round_down(ratio):
+    """Cut a ratio to one decimal, so one just under the minimum doesn't read as meeting it."""
+    return math.floor(ratio * 10) / 10
 
 
 def drainage_area_text(result):
-    """The land draining into a lot, for its popup."""
-    square_feet = result['drainage_area_m2'] * parcels.SQUARE_FEET_PER_SQUARE_METER
+    """A lot's effective drainage area and how many times its own area that is, for its popup."""
+    square_feet = result['effective_drainage_area_m2'] * parcels.SQUARE_FEET_PER_SQUARE_METER
     acres = square_feet / SQUARE_FEET_PER_ACRE
     area = f'{square_feet:,.0f} sq ft' if acres < 1 else f'{acres:,.1f} acres'
-    return f"{area} ({math.floor(result['drainage_ratio'] * 10) / 10:,} times the lot)"
+    return f"{area} ({round_down(result['effective_drainage_ratio']):,} times the lot)"
 
 
 def agriculture_use(parcel, brownfield):
@@ -287,7 +293,7 @@ def lot_details(lot, parcel, brownfield, sqft, flow_result, suggested_use):
             'Parcel': parcel['parcel_f'],
             'Zoning': parcel['zoneclass'].strip() or 'Not recorded',
             'Lot size': f'{sqft:,.0f} sq ft',
-            'Drainage area': drainage_area_text(flow_result),
+            'Effective drainage area': drainage_area_text(flow_result),
             'Blight case': row['Action Type'],
             'Building on record': 'Yes' if parcel['bm_bld_typ'].strip() else 'No',
             'Brownfield': brownfields.label(brownfield),
@@ -437,11 +443,14 @@ def main():
                        public_layers.load_layer('flood_zones')[0])}
     flow_results = flow.trace_lots(blighted_lots, flood_areas)
     lot_shapes = parcels.merged_shapes(lot_parcels, parcel_layer)
-    drainage_areas = flow.drainage_areas(lot_shapes)
+    drainage_areas = flow.drainage_areas(lot_shapes, runoff.coefficient_grid(parcel_layer))
     for parcel, result in zip(lot_parcels, flow_results):
         parcel_id = parcel['parcel_f']
-        result['drainage_area_m2'] = round(drainage_areas[parcel_id])
-        result['drainage_ratio'] = round(drainage_areas[parcel_id] / lot_shapes[parcel_id].area, 3)
+        area, effective_area = drainage_areas[parcel_id]
+        lot_area = lot_shapes[parcel_id].area
+        result.update(drainage_area_m2=round(area), drainage_ratio=round(area / lot_area, 3),
+                      effective_drainage_area_m2=round(effective_area),
+                      effective_drainage_ratio=round(effective_area / lot_area, 3))
     flow.write_lot_flow_csv(blighted_lots, flow_results)
     inside_count = sum(bool(result['inside']) for result in flow_results)
     uphill_count = sum(bool(result['drains_into']) for result in flow_results)
@@ -453,8 +462,8 @@ def main():
               f"{sum(name in result['drains_into'] for result in flow_results)} draining into one")
     bioretention = [suits_bioretention(result) for result in flow_results]
     print(f'Bioretention suits {sum(bioretention)} of them; the other '
-          f'{inside_count + uphill_count - sum(bioretention)} are outside a FEMA flood zone and have a '
-          f'drainage area under {MIN_DRAINAGE_RATIO} times the lot')
+          f'{inside_count + uphill_count - sum(bioretention)} are outside a FEMA flood zone and have an '
+          f'effective drainage area under {MIN_EFFECTIVE_DRAINAGE_RATIO} times the lot')
     lot_brownfields = brownfields.classify(blighted_lots, lot_parcels)
     brownfields.write_lot_brownfields_csv(blighted_lots, lot_parcels, lot_brownfields)
     tiers = [brownfield['tier'] for brownfield in lot_brownfields]
