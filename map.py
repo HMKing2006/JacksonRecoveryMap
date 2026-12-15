@@ -368,9 +368,9 @@ def legend_categories():
         ('Community Anchors', 'diamond', GRAY, 'Schools and houses of worship that exist today.', [
             ('School', pin_swatch(GRAY, 'graduation-cap', True)),
             ('House of Worship', pin_swatch(GRAY, 'place-of-worship', True))]),
-        ('Other', 'layer-group', GRAY, 'Lots with no suggestion yet, and where blighted lots cluster.', [
-            ('Undesignated Blighted Lot', dot_swatch(LIGHT_GRAY)),
-            ('Blighted Lot Cluster', area_swatch(GRAY, f'solid {GRAY}'))]),
+        ('Blight', 'house-chimney-crack', GRAY, 'Where blighted lots cluster, and lots with no suggestion yet.', [
+            ('Blighted Lot Cluster', area_swatch(GRAY, f'solid {GRAY}')),
+            ('Undesignated Blighted Lot', dot_swatch(LIGHT_GRAY))]),
     ]
 
 
