@@ -58,10 +58,10 @@ FLOOD_ZONE_MEANINGS = {
 FLOOD_ZONE_SIMPLIFY_M = 5
 
 # OpenStreetMap place type -> (layer name, color, Font Awesome icon, shown when the map opens)
-PLACE_LAYERS = {'schools': ('Schools', GRAY, 'graduation-cap', False),
-                'worship': ('Houses of Worship', GRAY, 'place-of-worship', False),
-                'parks': ('Parks', GREEN, 'tree', False),
-                'gardens': ('Community Gardens', AQUA, 'seedling', True)}
+PLACE_LAYERS = {'schools': ('School', GRAY, 'graduation-cap', False),
+                'worship': ('House of Worship', GRAY, 'place-of-worship', False),
+                'parks': ('Existing Park', GREEN, 'tree', False),
+                'gardens': ('Existing Community Garden', AQUA, 'seedling', True)}
 
 
 def dot(color, radius=4):
@@ -153,7 +153,7 @@ def add_flood_zone_layer(map_object):
                                         'meaning': FLOOD_ZONE_MEANINGS.get(zone, '')}})
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': features},
-        name='FEMA Flood Zones', show=False,
+        name='FEMA Flood Zone', show=False,
         style_function=lambda feature: {'color': FLOW_BLUE, 'weight': 1, 'dashArray': '4 3',
                                         'fillColor': LIGHT_BLUE, 'fillOpacity': 0.3},
         tooltip=folium.GeoJsonTooltip(fields=['zone', 'meaning'], aliases=['FEMA flood zone', 'Means']),
@@ -293,7 +293,7 @@ def add_bioretention_layers(map_object, lots, lot_popups, flow_results, lot_brow
              for index in suggested if flow_results[index]['drains_into']]
     folium.GeoJson(
         {'type': 'FeatureCollection', 'features': paths},
-        name='Flow Paths',
+        name='Flow Path',
         style_function=lambda feature: {'color': FLOW_BLUE, 'weight': 3},
     ).add_to(map_object)
 
@@ -345,32 +345,32 @@ def legend_categories():
 
     return [
         ('Water', 'water', BLUE, 'Where flooding is likely, and lots that could hold or soak up runoff.', [
-            ('FEMA Flood Zones', 'FEMA Flood Zones', area_swatch(LIGHT_BLUE, f'dashed {FLOW_BLUE}', '4d')),
-            ('Drainage Report Clusters', 'Drainage Report Clusters', area_swatch(BLUE, f'solid {BLUE}')),
-            ('Drainage Report', 'Drainage Reports', dot_swatch(NAVY, 10)),
-            ('Flow Paths', 'Flow Paths', swatch(f'width:18px;height:3px;background:{FLOW_BLUE}')),
-            ('Bioretention Suggested', 'Bioretention Suggested', dot_swatch(BLUE))]),
+            ('FEMA Flood Zone', area_swatch(LIGHT_BLUE, f'dashed {FLOW_BLUE}', '4d')),
+            ('Drainage Report Cluster', area_swatch(BLUE, f'solid {BLUE}')),
+            ('Drainage Report', dot_swatch(NAVY, 10)),
+            ('Flow Path', swatch(f'width:18px;height:3px;background:{FLOW_BLUE}')),
+            ('Bioretention Suggested', dot_swatch(BLUE))]),
         ('Parks', 'tree', GREEN, 'Lots that could bring a park within a 10 minute walk of more residents.', [
-            ('Park Suggested', 'Park Suggested', pin_swatch(GREEN, 'star')),
-            ('Park with Bioretention Suggested', 'Park with Bioretention Suggested', pin_swatch(BLUE, 'droplet')),
-            ('Pocket Park Suggested', 'Pocket Park Suggested', dot_swatch(GREEN)),
-            ('Parks', 'Parks (existing)', pin_swatch(GREEN, 'tree', True))]),
+            ('Park Suggested', pin_swatch(GREEN, 'star')),
+            ('Park with Bioretention Suggested', pin_swatch(BLUE, 'droplet')),
+            ('Pocket Park Suggested', dot_swatch(GREEN)),
+            ('Existing Park', pin_swatch(GREEN, 'tree', True))]),
         ('Housing', 'house', ORANGE, 'Lots zoned for homes within a 10 minute walk of a park.', [
-            ('Housing Suggested', 'Housing Suggested', dot_swatch(ORANGE))]),
+            ('Housing Suggested', dot_swatch(ORANGE))]),
         ('Agriculture', 'seedling', PURPLE, 'Lots with no other use that could grow food.', [
-            ('Outdoor Agriculture Suggested', 'Outdoor Agriculture Suggested', dot_swatch(PINK)),
-            ('Indoor Agriculture Suggested', 'Indoor Agriculture Suggested', dot_swatch(PURPLE)),
-            ('Community Gardens', 'Community Gardens (existing)', pin_swatch(AQUA, 'seedling', True))]),
+            ('Outdoor Agriculture Suggested', dot_swatch(PINK)),
+            ('Indoor Agriculture Suggested', dot_swatch(PURPLE)),
+            ('Existing Community Garden', pin_swatch(AQUA, 'seedling', True))]),
         ('Brownfields', 'industry', BROWNFIELD_RINGS[-1][2],
          'Possible contamination. A ring marks a lot whatever its suggested use.', [
-             (label, label, swatch(f'width:16px;height:16px;border-radius:50%;border:3px solid {color}'))
+             (label, swatch(f'width:16px;height:16px;border-radius:50%;border:3px solid {color}'))
              for label, _, color in BROWNFIELD_RINGS]),
         ('Community Anchors', 'diamond', GRAY, 'Schools and houses of worship that exist today.', [
-            ('Schools', 'Schools', pin_swatch(GRAY, 'graduation-cap', True)),
-            ('Houses of Worship', 'Houses of Worship', pin_swatch(GRAY, 'place-of-worship', True))]),
+            ('School', pin_swatch(GRAY, 'graduation-cap', True)),
+            ('House of Worship', pin_swatch(GRAY, 'place-of-worship', True))]),
         ('Other', 'layer-group', GRAY, 'Lots with no suggestion yet, and where blighted lots cluster.', [
-            ('Undesignated Blighted Lot', 'Undesignated Blighted Lot', dot_swatch(LIGHT_GRAY)),
-            ('Blighted Lot Clusters', 'Blighted Lot Clusters', area_swatch(GRAY, f'solid {GRAY}'))]),
+            ('Undesignated Blighted Lot', dot_swatch(LIGHT_GRAY)),
+            ('Blighted Lot Cluster', area_swatch(GRAY, f'solid {GRAY}'))]),
     ]
 
 
@@ -427,11 +427,11 @@ def main():
     flood_details = [{'complaints': sum(complaint_counts[index] for index in cluster),
                       'addresses': len(cluster)} for cluster in flood_clusters]
     add_cluster_layer(m, clusters.outlines_to_geojson(flood_outlines, flood_details),
-                      'Drainage Report Clusters', BLUE,
+                      'Drainage Report Cluster', BLUE,
                       {'complaints': 'Drainage complaints', 'addresses': 'Addresses'})
     blight_details = [{'lots': len(cluster)} for cluster in blight_clusters]
     add_cluster_layer(m, clusters.outlines_to_geojson(blight_outlines, blight_details),
-                      'Blighted Lot Clusters', GRAY, {'lots': 'Blighted lots'}, show=False)
+                      'Blighted Lot Cluster', GRAY, {'lots': 'Blighted lots'}, show=False)
     # Brownfield flags are screening, not a use, so they don't designate a lot.
     undesignated = [index for index, (use, _) in enumerate(lot_uses) if use is None]
     print(f'{len(undesignated)} blighted lots have no reuse recommendation')
@@ -461,8 +461,8 @@ def main():
             pin(color, icon, existing=True), show)
     legend.add_legend(
         m, legend_categories(), 'Solid: recommended. Outlined pin: exists today.',
-        under_dots=['Flow Paths', *(label for label, _, _ in reversed(BROWNFIELD_RINGS)),
-                    'Drainage Report Clusters', 'Blighted Lot Clusters', 'FEMA Flood Zones'])
+        under_dots=['Flow Path', *(label for label, _, _ in reversed(BROWNFIELD_RINGS)),
+                    'Drainage Report Cluster', 'Blighted Lot Cluster', 'FEMA Flood Zone'])
     m.save(BASE_DIR / 'map.html')
 
 

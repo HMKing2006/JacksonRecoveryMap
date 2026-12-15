@@ -95,12 +95,12 @@ window.addEventListener('load', () => {
 def category_html(title, icon, color, description, items):
     """One category: a checkbox for everything in it, then a checkbox for each layer.
 
-    items: list of (layer name, label, HTML for the layer's marker).
+    items: list of (layer name, HTML for the layer's marker).
     """
     rows = ''.join(
         f'<label class="legend-item"><input type="checkbox" data-layer="{name}">'
-        f'<span class="legend-mark" aria-hidden="true">{mark}</span>{label}</label>'
-        for name, label, mark in items)
+        f'<span class="legend-mark" aria-hidden="true">{mark}</span>{name}</label>'
+        for name, mark in items)
     return (f'<div class="legend-group" role="group" aria-label="{title}">'
             '<label class="legend-category"><input type="checkbox" data-category>'
             f'<span class="legend-mark" aria-hidden="true" style="color:{color}">'
@@ -113,14 +113,14 @@ def add_legend(map_object, categories, note, under_dots):
     """Add the legend panel. It replaces folium's layer control, so add it after every layer.
 
     categories: list of (title, Font Awesome icon, icon color, description, items), where items
-    is a list of (layer name, label, HTML for the layer's marker). Layers the map doesn't have
+    is a list of (layer name, HTML for the layer's marker). Layers the map doesn't have
     are left out.
     note: HTML shown at the bottom.
     under_dots: names of layers to keep under the others, lowest last.
     """
     layers = {child.layer_name: child.get_name() for child in map_object._children.values()
               if isinstance(child, folium.map.Layer) and child.control}
-    unlisted = set(layers) - {name for *_, items in categories for name, _, _ in items}
+    unlisted = set(layers) - {name for *_, items in categories for name, _ in items}
     if unlisted:
         raise ValueError(f'Layers missing from the legend, so nobody could turn them on or off: {unlisted}')
     groups = [(*heading, [item for item in items if item[0] in layers]) for *heading, items in categories]

@@ -127,17 +127,17 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 
 | Layer                         | Look                                                                                         |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| FEMA Flood Zones (off by default) | Pale blue shading with a dashed edge for the 100-year floodplain (zones AE and A), merged by zone and simplified to within 5 m; hover shows the zone and what it means |
-| Drainage report clusters         | Blue shading 100 m around clustered addresses; tooltip shows complaints and addresses        |
-| Blighted lot clusters (off by default) | Gray shading 100 m around clustered lots; tooltip shows the number of lots           |
+| FEMA Flood Zone (off by default) | Pale blue shading with a dashed edge for the 100-year floodplain (zones AE and A), merged by zone and simplified to within 5 m; hover shows the zone and what it means |
+| Drainage Report Cluster         | Blue shading 100 m around clustered addresses; tooltip shows complaints and addresses        |
+| Blighted Lot Cluster (off by default) | Gray shading 100 m around clustered lots; tooltip shows the number of lots           |
 | Undesignated Blighted Lot     | Gray dots: blighted lots with no reuse recommendation (not bioretention, a park, housing, a pocket park, or agriculture); popup starts with "Suggested use: None yet" and why, then address, parcel, zoning, lot size, blight case, building on record, and brownfield screening |
 | Drainage Report (off by default) | Small navy dots; popup shows address and complaint count                                  |
 | Bioretention Suggested        | Blue dots for lots inside or uphill of a drainage report cluster or FEMA flood zone; popup starts with "Suggested use: Bioretention" and why, including flow distance and elevation drop for uphill lots, then the same lot details |
-| Flow paths                    | Dark blue lines from each uphill lot to where it enters a drainage report cluster              |
-| Schools (off by default)      | White pins with a gray outline and graduation cap icon for the 128 named schools; popup shows the name |
-| Houses of Worship (off by default) | White pins with a gray outline and building icon for the 305 named houses of worship; popup shows the name |
-| Parks (off by default)        | White pins with a green outline and tree icon at the center of the 48 named parks; popup shows the name |
-| Community Gardens             | White pins with an aqua outline and seedling icon; skipped while OpenStreetMap has none in Jackson       |
+| Flow Path                    | Dark blue lines from each uphill lot to where it enters a drainage report cluster              |
+| School (off by default)      | White pins with a gray outline and graduation cap icon for the 128 named schools; popup shows the name |
+| House of Worship (off by default) | White pins with a gray outline and building icon for the 305 named houses of worship; popup shows the name |
+| Existing Park (off by default)        | White pins with a green outline and tree icon at the center of the 48 named parks; popup shows the name |
+| Existing Community Garden             | White pins with an aqua outline and seedling icon; skipped while OpenStreetMap has none in Jackson       |
 
 ## Results
 
