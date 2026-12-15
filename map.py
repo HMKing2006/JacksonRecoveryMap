@@ -26,10 +26,10 @@ BLIGHT_SOURCE = {'filename': 'jackson-blight-all-wards-all.csv', 'encoding': 'ut
 DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address'}
 
 # Marker colors. Hue says the theme: blue for water, green for parks, orange for
-# housing, yellow and purple for agriculture, red for contamination, gray for lots with no recommendation.
+# housing, pink and purple for agriculture, red for contamination, gray for lots with no recommendation.
 # Solid markers are recommendations; white pins with a colored outline are places that exist today;
 # rings flag a possible brownfield without hiding the lot's suggested use. The dot
-# colors (blue, orange, green, yellow, purple) and the solid pin colors (green, blue) each pass a
+# colors (blue, orange, green, pink, purple) and the solid pin colors (green, blue) each pass a
 # color-blind check for markers that can sit side by side; anything else differs by shape.
 BLUE = '#257de0'
 LIGHT_BLUE = '#84b9f3'  # FEMA flood zones: paler, with a dashed edge, under everything else
@@ -38,10 +38,11 @@ FLOW_BLUE = '#1757ac'
 GREEN = '#007a14'
 AQUA = '#00b894'  # community gardens
 ORANGE = '#f47230'
-YELLOW = '#e5b800'  # outdoor agriculture
-PURPLE = '#8e1da5'  # indoor agriculture
+PINK = '#ff7ad1'  # outdoor agriculture
+PURPLE = '#9a00a8'  # indoor agriculture
 RED = '#ec4647'
 GRAY = '#666666'
+LIGHT_GRAY = '#8a8a8a'  # undesignated lots: lighter, so the purple dots stand out from them
 
 # Brownfield rings: (layer name, tier, color), weakest sign first. The confirmed ring is a deeper
 # red than RED so it stays distinct from the orange one.
@@ -356,13 +357,13 @@ def legend_html():
                   (dot_swatch(GREEN), 'Pocket Park Suggested'),
                   (pin_swatch(GREEN, 'tree', True), 'Parks (existing)')],
         'Housing': [(dot_swatch(ORANGE), 'Housing Suggested')],
-        'Agriculture': [(dot_swatch(YELLOW), 'Outdoor Agriculture Suggested'),
+        'Agriculture': [(dot_swatch(PINK), 'Outdoor Agriculture Suggested'),
                         (dot_swatch(PURPLE), 'Indoor Agriculture Suggested')],
         'Brownfields': [*((swatch(f'width:14px;height:14px;box-sizing:border-box;border-radius:50%;'
                                   f'border:3px solid {color}'), label)
                           for label, _, color in BROWNFIELD_RINGS),
                         (pin_swatch(RED, 'flag', True), 'EPA Reported Brownfield')],
-        'Other': [(dot_swatch(GRAY), 'Undesignated Blighted Lot'),
+        'Other': [(dot_swatch(LIGHT_GRAY), 'Undesignated Blighted Lot'),
                   (swatch(f'width:14px;height:10px;background:{GRAY}59;border:1px solid {GRAY}'),
                    'Blighted Lot Clusters'),
                   (pin_swatch(GRAY, 'school', True), 'Schools (existing)')],
@@ -445,9 +446,9 @@ def main():
     undesignated = [index for index, (use, _) in enumerate(lot_uses) if use is None]
     print(f'{len(undesignated)} blighted lots have no reuse recommendation')
     add_point_layer(m, 'Undesignated Blighted Lot', [
-        (*blighted_lots[index][:2], lot_popups[index]) for index in undesignated], dot(GRAY))
+        (*blighted_lots[index][:2], lot_popups[index]) for index in undesignated], dot(LIGHT_GRAY))
     for use, label, growing_note, color in [
-            ('Outdoor agriculture', 'Outdoor Agriculture Suggested', outdoor_growing_note, YELLOW),
+            ('Outdoor agriculture', 'Outdoor Agriculture Suggested', outdoor_growing_note, PINK),
             ('Indoor agriculture', 'Indoor Agriculture Suggested', indoor_growing_note, PURPLE)]:
         chosen = [index for index, (lot_use, _) in enumerate(lot_uses) if lot_use == use]
         print(f'{use} suggested for {len(chosen)} blighted lots')

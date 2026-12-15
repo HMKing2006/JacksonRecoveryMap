@@ -12,7 +12,7 @@ Supports **Priority 2: Community Amenities** (parks within walking distance) and
 | Park with Bioretention Suggested    | Blue droplet pin  | The same, on a lot also marked Bioretention Suggested                                     |
 | Housing Suggested                   | Orange dot        | Another lot of at least 5,000 sq ft that suits housing and is within a 10 minute walk of an existing or priority park |
 | Pocket Park Suggested               | Green dot         | A lot that passes every housing check but is under 5,000 sq ft                            |
-| Outdoor Agriculture Suggested       | Yellow dot        | A lot with no other use, in a district that allows agriculture, that isn't a confirmed or likely brownfield |
+| Outdoor Agriculture Suggested       | Pink dot          | A lot with no other use, in a district that allows agriculture, that isn't a confirmed or likely brownfield |
 | Indoor Agriculture Suggested        | Purple dot        | A lot with no other use that is zoned commercial, industrial, or Highway 80 mixed use (C80-MU), or is a confirmed or likely brownfield |
 
 Popups on every blighted lot layer, including Undesignated Blighted Lot and Bioretention Suggested, start with the lot's **Suggested use** and **Why**, then show the address, parcel, zoning, lot size, blight case type, and whether there is a building on record. Each lot gets one use, in this order: park (with or without bioretention), bioretention, housing, pocket park, outdoor or indoor agriculture, or "None yet". For a park, Why gives its rank and the residents it newly serves. For "None yet", Why lists the housing checks the lot fails, such as "no park is within a 10 minute walk".
