@@ -12,6 +12,8 @@ FONT_URL = 'https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.2.6/{weight}.css'
 
 CSS = """
 .map-pin{background:none;border:none}
+/* folium removes the space Leaflet leaves for a popup's arrow, which drops the popup onto its marker. */
+.leaflet-popup.foliumpopup{margin-bottom:20px}
 .legend-panel,.legend-open{position:fixed;left:72px;top:16px;z-index:1000;font-family:Poppins,system-ui,sans-serif}
 .legend-panel{width:326px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;
   background:#fff;border-radius:10px;box-shadow:0 18px 48px rgba(20,55,90,.28);overflow:hidden}

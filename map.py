@@ -63,6 +63,10 @@ PLACE_LAYERS = {'schools': ('School', GRAY, 'graduation-cap', False),
                 'parks': ('Existing Park', GREEN, 'tree', False),
                 'gardens': ('Existing Community Garden', AQUA, 'seedling', True)}
 
+# Where popups sit, in pixels. Leaflet's default of 7 points the arrow at the middle of a marker;
+# this lifts it clear of the dots and the brownfield rings around them.
+POPUP_OFFSET = (0, -1)
+
 
 def dot(color, radius=4):
     """A small dot drawn on the map canvas; stays fast with thousands of points."""
@@ -91,7 +95,8 @@ def pin(color, icon, existing=False):
     tip = round(26 / 2 * (1 + 2 ** 0.5))  # the rotated corner sits half a diagonal below center
     return folium.Marker(icon=folium.DivIcon(
         html=pin_html(color, icon, existing), class_name='map-pin',
-        icon_size=(26, 26), icon_anchor=(13, tip)))
+        icon_size=(26, 26), icon_anchor=(13, tip),
+        popup_anchor=(0, 3 - tip)))  # with POPUP_OFFSET, puts the popup just above the pin
 
 
 def add_point_layer(map_object, label, points, marker, show=True):
@@ -116,7 +121,7 @@ def add_point_layer(map_object, label, points, marker, show=True):
         show=show,
         marker=marker,
         tooltip=label,
-        popup=folium.GeoJsonPopup(fields=list(points[0][2])),
+        popup=folium.GeoJsonPopup(fields=list(points[0][2]), offset=POPUP_OFFSET),
     ).add_to(map_object)
 
 
