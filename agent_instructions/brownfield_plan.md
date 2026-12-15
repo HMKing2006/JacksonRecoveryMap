@@ -27,7 +27,7 @@ Bioretention Suggested and Priority Park Site with Rain Garden popups also show 
 | Lots checked       | **The 3,210 blighted lots** in `jackson-blight-all-wards-all.csv` only                           |
 | Tiers              | **Confirmed** (EPA has a reported brownfield at the lot's address), **Likely** (EPA listed commercial or industrial use on record), and **Possible** (weaker signs) |
 | Pre-1978 homes     | **A popup note, not a tier.** EPA lists them for lead paint and asbestos, but that covers about 2,500 lots |
-| Effect on other layers | **Popup notes only.** Which lots are suggested for bioretention, parks, or housing is unchanged |
+| Effect on other layers | Which lots are suggested for bioretention, parks, or housing is unchanged. **Confirmed and likely brownfields left for agriculture get indoor agriculture only** (see [park_housing_plan.md](park_housing_plan.md)) |
 | EPA reported sites | Shown as their own layer. A lot with the same street number and street, plotted within **200 m** (`EPA_SAME_ADDRESS_M`), is a confirmed brownfield. A lot within **50 m** (`EPA_SITE_NEAR_M`) is a possible brownfield, since EPA's points are only roughly placed |
 
 ## Method
@@ -58,6 +58,7 @@ The county land use codes follow the Standard Land Use Coding Manual. Each code 
 - **2,030 other lots** have a pre-1978 building and get the lead and asbestos note.
 - **82 EPA reported brownfields** are in the study area. None of their points falls on a blighted lot's parcel.
 - Of the 2,491 Bioretention Suggested lots, 2 are confirmed, 22 are likely, and 679 are possible brownfields, so their popups carry a liner note. None of the 34 priority parks with a rain garden is a likely brownfield, and 6 are possible.
+- The other 7 confirmed and likely brownfields are suggested for indoor agriculture.
 
 ## Known limitations
 

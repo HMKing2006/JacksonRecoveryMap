@@ -2,8 +2,10 @@
 
 Zoning rules are from the City of Jackson Zoning Ordinance, as amended December 2024.
 Public parks are allowed in every residential and commercial district (sections 601.01
-and 701). Industrial districts, special use districts (5 acre minimum), and unzoned land
-are left out of both lists below.
+and 701). Agriculture is allowed by right in every residential district (section 601.01) and
+in the C80 Residential Estate district (706.02.1-B). Commercial and industrial
+districts don't name it, but the project counts them for indoor agriculture. Special use
+districts (5 acre minimum) and unzoned land are left out of every list below.
 """
 from collections import defaultdict
 
@@ -23,6 +25,13 @@ HOUSING_ZONES = {
     'NMU-1', 'CMU-1', 'UV', 'UTC', 'CBD', 'OCGD', 'TND',
     'C80-RE', 'C80-R1', 'C80-R4', 'C80-MU'}
 PARK_ZONES = HOUSING_ZONES | {'C-1', 'C-2', 'C80-C1', 'C80-C2', 'C80-C3'}
+# Only districts where the ordinance names agriculture as a permitted use.
+AGRICULTURE_ZONES = {'R-1', 'R-1A', 'R-1E', 'R-2', 'R-2A', 'R-3', 'R-4', 'R-5', 'R-6', 'R-7', 'SR',
+                     'C80-RE'}
+# C80-MU (mixed use) is here because it allows everything the C80-C2 commercial district does.
+INDOOR_AGRICULTURE_ZONES = {
+    'C-1', 'C-1A', 'C-2', 'C-3', 'C80-C1', 'C80-C2', 'C80-C3', 'C80-MU',
+    'I-1', 'I-2', 'TIP', 'C80-I1', 'C80-I2'}
 
 
 def match_to_parcels(lots, parcels):

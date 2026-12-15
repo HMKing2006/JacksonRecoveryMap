@@ -25,9 +25,9 @@ BLIGHT_SOURCE = {'filename': 'jackson-blight-all-wards-all.csv', 'encoding': 'ut
 DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address'}
 
 # Marker colors. Hue says the theme: blue for water, green and aqua for parks, orange for
-# housing, red for contamination, gray for lots with no recommendation. Solid markers are
-# recommendations; white pins with a colored outline are places that exist today. The dot
-# colors (blue, orange, aqua) and the solid pin colors (green, blue, red) each pass a
+# housing, yellow and purple for agriculture, red for contamination, gray for lots with no recommendation.
+# Solid markers are recommendations; white pins with a colored outline are places that exist today. The dot
+# colors (blue, orange, aqua, yellow, purple) and the solid pin colors (green, blue, red) each pass a
 # color-blind check for markers that can sit side by side; anything else differs by shape.
 BLUE = '#257de0'
 LIGHT_BLUE = '#84b9f3'  # FEMA flood zones: paler, with a dashed edge, under everything else
@@ -36,6 +36,8 @@ FLOW_BLUE = '#1757ac'
 GREEN = '#008a17'
 AQUA = '#00b894'
 ORANGE = '#f47230'
+YELLOW = '#e5b800'  # outdoor agriculture
+PURPLE = '#8e1da5'  # indoor agriculture
 RED = '#ec4647'
 GRAY = '#666666'
 
@@ -158,18 +160,40 @@ def bioretention_reason(result):
     return None
 
 
+def agriculture_use(parcel, brownfield):
+    """Return ('Outdoor agriculture' or 'Indoor agriculture', why) for a lot, or None if its
+    zoning rules both out. Growing goes indoors on commercial, industrial, and C80-MU land and on
+    confirmed or likely brownfields, to keep food out of the soil there."""
+    zone = parcel['zoneclass']
+    indoor_zone = zone in parcels.INDOOR_AGRICULTURE_ZONES
+    contaminated = brownfield['tier'] in ('confirmed', 'likely')
+    if not indoor_zone and zone not in parcels.AGRICULTURE_ZONES:
+        return None
+    if not indoor_zone and not contaminated:
+        return 'Outdoor agriculture', f'Its zoning ({zone}) allows agriculture.'
+    reasons = []
+    if indoor_zone:
+        kind = 'mixed use' if zone == 'C80-MU' else 'commercial or industrial'
+        reasons.append(f'its zoning ({zone}) is {kind}')
+    if contaminated:
+        reasons.append(f"it is a {brownfield['tier']} brownfield")
+    return 'Indoor agriculture', f"Indoors, because {' and '.join(reasons)}."
+
+
 def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_lots, pocket_parks,
-                   housing_problems):
+                   housing_problems, lot_brownfields):
     """Return (suggested use, why) for each lot, or (None, why not) for a lot with no suggestion.
 
     A lot gets one use, in this order: priority park site, bioretention, housing or a park,
-    pocket park. The other arguments come from flow.trace_lots and parks.suggest_uses.
+    pocket park, outdoor or indoor agriculture (see agriculture_use). The other arguments come
+    from flow.trace_lots, parks.suggest_uses, and brownfields.classify.
     """
     # A parcel can have more than one blight case; a priority park site covers all of them.
     parks_by_parcel = {lot_parcels[park['index']]['parcel_f']: park for park in priority_parks}
     housing, pocket = set(housing_lots), set(pocket_parks)
     uses = []
-    for index, (parcel, sqft, result) in enumerate(zip(lot_parcels, lot_sqft, flow_results)):
+    for index, (parcel, sqft, result, brownfield) in enumerate(
+            zip(lot_parcels, lot_sqft, flow_results, lot_brownfields)):
         park = parks_by_parcel.get(parcel['parcel_f'])
         water = bioretention_reason(result)
         if park:
@@ -189,8 +213,15 @@ def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_
             uses.append(('Pocket park', f'Passes every housing check, but at {sqft:,.0f} sq ft it is '
                          f'under the {MIN_HOUSING_LOT_SQFT:,} sq ft minimum for a house.'))
         else:
-            uses.append((None, f'Not in or within {MAX_FLOW_DISTANCE_M} m uphill of a flood risk '
-                         f"area, and not suited to housing because {' and '.join(housing_problems[index])}."))
+            why_not = (f'Not in or within {MAX_FLOW_DISTANCE_M} m uphill of a flood risk area, and not '
+                       f"suited to housing because {' and '.join(housing_problems[index])}.")
+            agriculture = agriculture_use(parcel, brownfield)
+            if agriculture:
+                use, why = agriculture
+                uses.append((use, f'{why} {why_not}'))
+            else:
+                uses.append((None, f"{why_not} Its zoning doesn't list agriculture or a "
+                             'commercial use that could cover growing food indoors.'))
     return uses
 
 
@@ -217,6 +248,25 @@ def liner_note(brownfield):
             'likely': 'Use an impermeable liner (likely brownfield)',
             'possible': 'Test the soil; use an impermeable liner if contaminated'
             }.get(brownfield['tier'], 'Not indicated by records')
+
+
+def outdoor_growing_note(parcel, _brownfield):
+    """What to do on a lot before growing food outdoors, from EPA's urban agriculture
+    guidelines (EPA 560/S-11/001) and the project's notes."""
+    teardown = 'Remove or reuse the building on record. ' if parcel['bm_bld_typ'].strip() else ''
+    return (f'{teardown}Test the soil for lead and other contaminants, and use raised beds. '
+            'Confirm a water connection.')
+
+
+def indoor_growing_note(parcel, brownfield):
+    """What to do on a lot before growing food indoors."""
+    notes = ['See whether the building on record can be reused.' if parcel['bm_bld_typ'].strip()
+             else 'No building is on record, so one would have to be built.']
+    if parcel['zoneclass'] in parcels.INDOOR_AGRICULTURE_ZONES:
+        notes.append("Ask the city's Zoning Administrator to confirm agriculture is allowed here.")
+    if brownfield['tier']:
+        notes.append('Assess the site for contamination, including indoor air.')
+    return ' '.join([*notes, 'Confirm water and power connections.'])
 
 
 def add_bioretention_layers(map_object, lots, lot_popups, flow_results, lot_brownfields):
@@ -300,6 +350,8 @@ def legend_html():
                   (dot_swatch(AQUA), 'Pocket Park Suggested'),
                   (pin_swatch(GREEN, 'tree', True), 'Parks (existing)')],
         'Housing': [(dot_swatch(ORANGE), 'Housing or Park Suggested')],
+        'Agriculture': [(dot_swatch(YELLOW), 'Outdoor Agriculture Suggested'),
+                        (dot_swatch(PURPLE), 'Indoor Agriculture Suggested')],
         'Brownfields': [(pin_swatch(RED, 'industry'), 'Confirmed or Likely Brownfield'),
                         (swatch(f'width:14px;height:14px;border-radius:50%;border:2px solid {RED}'),
                          'Possible Brownfield'),
@@ -364,7 +416,7 @@ def main():
         blighted_lots, lot_parcels, lot_sqft,
         [bioretention_reason(result) is not None for result in flow_results], parcel_layer)
     lot_uses = suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_lots,
-                              pocket_parks, housing_problems)
+                              pocket_parks, housing_problems, lot_brownfields)
     # Every popup leads with the lot's suggested use and why, then the lot's details.
     lot_popups = [{'Suggested use': use or 'None yet', 'Why': why, **lot_details(*details)}
                   for (use, why), details in zip(lot_uses, zip(blighted_lots, lot_parcels,
@@ -387,6 +439,16 @@ def main():
     print(f'{len(undesignated)} blighted lots have no reuse recommendation')
     add_point_layer(m, 'Undesignated Blighted Lot', [
         (*blighted_lots[index][:2], lot_popups[index]) for index in undesignated], dot(GRAY))
+    for use, label, growing_note, color in [
+            ('Outdoor agriculture', 'Outdoor Agriculture Suggested', outdoor_growing_note, YELLOW),
+            ('Indoor agriculture', 'Indoor Agriculture Suggested', indoor_growing_note, PURPLE)]:
+        chosen = [index for index, (lot_use, _) in enumerate(lot_uses) if lot_use == use]
+        print(f'{use} suggested for {len(chosen)} blighted lots')
+        add_point_layer(m, label, [
+            (*blighted_lots[index][:2],
+             {**lot_popups[index],
+              'Before growing': growing_note(lot_parcels[index], lot_brownfields[index])})
+            for index in chosen], dot(color))
     add_point_layer(m, 'Drainage Report', [
         (latitude, longitude, {'Address': row['Address'], 'Complaints': row['Total_Complaints']})
         for latitude, longitude, row in drainage_reports], dot(NAVY, radius=3), show=False)

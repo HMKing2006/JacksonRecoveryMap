@@ -1,4 +1,4 @@
-# Priority Park Sites and Housing or Park Suggestions
+# Priority Park Sites, Housing or Park, and Agriculture Suggestions
 
 > **Status: built.** Run `.venv/bin/python map.py` to rebuild `map.html`. The first run downloads about 70 MB of map layers into `data/` and takes about 2 minutes; later runs take about 12 seconds.
 
@@ -12,8 +12,10 @@ Supports **Priority 2: Community Amenities** (parks within walking distance) and
 | Priority Park Site with Rain Garden | Blue droplet pin  | The same, on a lot also marked Bioretention Suggested                                     |
 | Housing or Park Suggested           | Orange dot        | Another lot of at least 5,000 sq ft that suits housing and is within a 10 minute walk of an existing or priority park |
 | Pocket Park Suggested               | Aqua dot          | A lot that passes every housing check but is under 5,000 sq ft                            |
+| Outdoor Agriculture Suggested       | Yellow dot        | A lot with no other use, in a district that allows agriculture, that isn't a confirmed or likely brownfield |
+| Indoor Agriculture Suggested        | Purple dot        | A lot with no other use that is zoned commercial, industrial, or Highway 80 mixed use (C80-MU), or is a confirmed or likely brownfield |
 
-Popups on every blighted lot layer, including Undesignated Blighted Lot and Bioretention Suggested, start with the lot's **Suggested use** and **Why**, then show the address, parcel, zoning, lot size, blight case type, and whether there is a building on record. Each lot gets one use, in this order: priority park site (with or without a rain garden), bioretention, housing or park, pocket park, or "None yet". For a priority site, Why gives its rank and the residents it newly serves. For "None yet", Why lists the housing checks the lot fails, such as "no park is within a 10 minute walk".
+Popups on every blighted lot layer, including Undesignated Blighted Lot and Bioretention Suggested, start with the lot's **Suggested use** and **Why**, then show the address, parcel, zoning, lot size, blight case type, and whether there is a building on record. Each lot gets one use, in this order: priority park site (with or without a rain garden), bioretention, housing or park, pocket park, outdoor or indoor agriculture, or "None yet". For a priority site, Why gives its rank and the residents it newly serves. For "None yet", Why lists the housing checks the lot fails, such as "no park is within a 10 minute walk".
 
 ## Decisions
 
@@ -42,12 +44,23 @@ Popups on every blighted lot layer, including Undesignated Blighted Lot and Bior
    - is not marked Bioretention Suggested
    - is within a 10 minute walk of an existing or priority park
 
+6. **Suggest agriculture** on each lot still without a use:
+   - **Indoor** if the lot is zoned commercial, industrial, or Highway 80 mixed use (C80-MU), or is a confirmed or likely brownfield (see [brownfield_plan.md](brownfield_plan.md)). Growing indoors keeps food out of the soil there.
+   - **Outdoor** on every other lot in a district that allows agriculture.
+   - None on other mixed-use land, special use land, or unzoned land.
+
+   Popups add **Before growing**:
+   - Outdoor: remove or reuse any building, test the soil, use raised beds, and confirm a water connection. Soil testing and raised beds come from EPA's [*Brownfields and Urban Agriculture: Interim Guidelines for Safe Gardening Practices*](https://www.epa.gov/system/files/documents/2024-11/bf_urban_ag.pdf) (EPA 560/S-11/001, 2011). The water connection comes from the project notes.
+   - Indoor: see whether the building can be reused, confirm the zoning with the city, assess any brownfield (including indoor air), and confirm water and power.
+
 ### Zoning
 
 From the [zoning ordinance](https://jacksonms.gov/wp-content/uploads/2026/06/COJ-Zoning-Ordinance-Amended-December-2024.pdf), amended December 2024. The district lists are at the top of `parcels.py`.
 
 - **Parks** are allowed in every residential and commercial district (sections 601.01 and 701). Industrial land is left out because of possible contamination, and Special Use Districts because they have a 5 acre minimum.
 - **Homes** are allowed in residential and mixed-use districts, C-1A, and C-3 (apartments only).
+- **Agriculture** is allowed by right in every residential district (section 601.01) and in the C80 Residential Estate district (706.02.1-B). The ordinance counts growing crops, trees, and flowers, and keeping animals other than swine (202.11). Keeping livestock has extra limits, such as two animals per acre in R-1E, so the suggestion is for growing food.
+- **Commercial and industrial districts don't name agriculture.** The project counts them anyway, for indoor growing. C-1A allows everything R-2 allows, and C-2, C-3, and I-1 build on C-1A, so agriculture may be allowed there. C80-C2 allows commercial uses "within enclosed structures" (706.06.1-B), which an indoor farm that sells its produce might fit, and C80-C3 and C80-MU allow everything C80-C2 does. C-1 has no such link. The other mixed-use districts where lots were left over, UTC and UV, list nothing similar, so they are left out. The city's Zoning Administrator should confirm, and the popups say so.
 - **A 5,000 sq ft minimum is applied to housing**, as a project rule. The ordinance's own minimums vary by district, and existing lots of record are exempt from them if they meet yard requirements.
 
 ## Results
@@ -59,6 +72,13 @@ From the [zoning ordinance](https://jacksonms.gov/wp-content/uploads/2026/06/COJ
 - 35 of the 40 were also among the earlier 100 sites.
 - 417 other lots are marked Housing or Park Suggested, and 40 more, from 1,780 to 4,955 sq ft, are marked Pocket Park Suggested. 187 of the 3,210 blighted lots are under 5,000 sq ft. A 10 minute walk lets in far more lots than a 5 minute one, which would give 158 housing lots and 15 pocket parks.
 - 30 of the 40 pocket park lots have a building on record, so they would need a teardown, unlike priority park sites. 8 are possible brownfields.
+- **248 lots are marked for agriculture: 191 outdoor and 57 indoor.** That leaves 8 of the 3,210 without a use: 4 in mixed-use districts (2 UTC, 2 UV), 3 in special use districts, and 1 with no zoning on record.
+- **Outdoor (191):** nearly all in R-1 (89), R-1A (82), and R-2 (12). All of them miss out on housing because no park is within a 10 minute walk.
+  - They run from 3,904 sq ft to 23 acres, with a median of 12,681 sq ft. 15 are an acre or more.
+  - 175 have a building on record. 153 of the buildings date from before 1978, so lead in the soil is a real possibility. 52 are possible brownfields.
+- **Indoor (57):** 51 are commercial or industrial, mostly C-2 (20), I-1 (16), and C-3 (9). 5 are C80-MU. The other is a former gas station zoned R-1.
+  - They run from 2,768 sq ft to 11 acres, with a median of about 21,950 sq ft. 52 have a building on record that might be reused.
+  - 1 is a confirmed brownfield, 6 are likely, and 23 are possible.
 
 How the choice of sites compares, as the share of residents within a walk of a park:
 
@@ -81,4 +101,5 @@ Earlier versions:
 - **Some residents aren't counted.** About 6% live in blocks with no residential parcel in the data, such as dorms, or in the Madison County part of Jackson.
 - **Sidewalks, crossings, and park gates aren't modeled.** Any street within 30 m of a park's edge counts as a way in.
 - **Not checked:** utility access and distance to a community garden, which the housing principle also asks for. There is no garden data yet.
-- **Contamination is flagged, not filtered.** Popups show each lot's brownfield screening (see [brownfield_plan.md](brownfield_plan.md)), but suggestions don't yet avoid likely brownfields.
+- **Agriculture lots are only checked for zoning and brownfields.** Sun, soil quality, water and power service, slope, the size and condition of buildings, and closeness to schools or community centers aren't checked. The project notes ask for the last one, and for asking the Jackson Food Initiative where it wants sites.
+- **Contamination is flagged, not filtered, except that confirmed and likely brownfields get indoor agriculture only.** Popups show each lot's brownfield screening (see [brownfield_plan.md](brownfield_plan.md)), but suggestions don't yet avoid likely brownfields.
