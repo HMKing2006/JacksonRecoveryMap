@@ -125,6 +125,8 @@ Points are drawn as dots on a single canvas, with popups built on click, so the 
 
 **Legend.** One panel on the left (`legend.py`) both explains each marker and turns layers on and off, styled after the city's [Blight Action Dashboard](https://jacksonms.gov/government/city-departments/planning-and-development/blightaction/). Each category has a checkbox for everything in it, which shows a dash when only some of it is on, and each layer has its own. What it lists is set in `legend_categories` in `map.py`; the map won't build if a layer is missing from it. Whatever order layers are turned on in, shaded areas stay lowest, then brownfield rings, then flow paths, then dots. On phones the panel starts closed behind a Legend button.
 
+**Popups.** Clicking a marker opens a popup in the dashboard's style: the address or name as a bold title, then gray labels in regular type with bold values. The sizes, colors, and fonts of the popups and the panel were measured from the live dashboard in December 2026 and are in `legend.CSS`.
+
 | Layer                         | Look                                                                                         |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
 | FEMA Flood Zone (off by default) | Pale blue shading with a dashed edge for the 100-year floodplain (zones AE and A), merged by zone and simplified to within 5 m; hover shows the zone and what it means |

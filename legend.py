@@ -1,19 +1,32 @@
 """The map's legend panel: what each marker means, with checkboxes that turn layers on and off.
+Also holds the styles for the popups.
 
-Styled after the City of Jackson's Blight Action Dashboard:
+Both are styled after the City of Jackson's Blight Action Dashboard:
 https://jacksonms.gov/government/city-departments/planning-and-development/blightaction/
 """
 import json
 
 import folium
 
-# Poppins is the dashboard's font; the rest of the page's libraries come from the same host.
-FONT_URL = 'https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.2.6/{weight}.css'
+# The dashboard's fonts: Poppins for the panel, and Jost for popup titles. The rest of the page's
+# libraries come from the same host.
+FONT_URLS = [f'https://cdn.jsdelivr.net/npm/@fontsource/{font}.css' for font in (
+    'poppins@5.2.6/400', 'poppins@5.2.6/500', 'poppins@5.2.6/600', 'jost@5.2.6/700')]
 
 CSS = """
 .map-pin{background:none;border:none}
 /* folium removes the space Leaflet leaves for a popup's arrow, which drops the popup onto its marker. */
 .leaflet-popup.foliumpopup{margin-bottom:20px}
+.foliumpopup .leaflet-popup-content-wrapper{border-radius:9px;font-family:Arial,Helvetica,sans-serif;color:#333}
+/* folium puts a popup's details in a table. The first one, the address or name, becomes the title. */
+.foliumpopup table{display:block;margin:0}
+.foliumpopup tbody{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;width:max-content;max-width:300px}
+.foliumpopup tr{display:contents}
+.foliumpopup th,.foliumpopup td{padding:0;font-size:11px;line-height:1.3;vertical-align:top}
+.leaflet-popup.foliumpopup th{padding:0;color:#6d7e8f;font-weight:400}
+.foliumpopup td{font-weight:700}
+.foliumpopup tr:first-child th{display:none}
+.foliumpopup tr:first-child td{grid-column:1/-1;margin-bottom:3px;font:700 14px/1.2 Jost,sans-serif;color:#0b3565}
 .legend-panel,.legend-open{position:fixed;left:72px;top:16px;z-index:1000;font-family:Poppins,system-ui,sans-serif}
 .legend-panel{width:326px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;
   background:#fff;border-radius:10px;box-shadow:0 18px 48px rgba(20,55,90,.28);overflow:hidden}
@@ -129,8 +142,7 @@ def add_legend(map_object, categories, note, under_dots):
     body = ''.join(category_html(*group) for group in groups if group[-1])
 
     root = map_object.get_root()
-    fonts = ''.join(f'<link rel="stylesheet" href="{FONT_URL.format(weight=weight)}">'
-                    for weight in (400, 500, 600))
+    fonts = ''.join(f'<link rel="stylesheet" href="{url}">' for url in FONT_URLS)
     root.header.add_child(folium.Element(f'{fonts}<style>{CSS}</style>'))
     root.html.add_child(folium.Element(
         '<button id="legend-open" class="legend-open" type="button" hidden>Legend</button>'

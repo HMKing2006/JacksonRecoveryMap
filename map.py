@@ -103,7 +103,8 @@ def add_point_layer(map_object, label, points, marker, show=True):
     """Add a layer with one marker per point. Each popup lists the point's details.
 
     points: list of (latitude, longitude, details), where details is a dict such as
-    {'Address': ..., 'Parcel': ...}. All points in a layer must share the same keys.
+    {'Address': ..., 'Parcel': ...}. The first detail becomes the popup's title. All points in a
+    layer must share the same keys.
     marker: dot(...) or pin(...). Layers with no points are skipped.
     show: False to start with the layer turned off.
     """
@@ -462,7 +463,7 @@ def main():
     add_brownfield_layers(m, blighted_lots, lot_popups, lot_brownfields)
     for place_type, (label, color, icon, show) in PLACE_LAYERS.items():
         add_point_layer(m, label, [
-            (latitude, longitude, {'Name': row['name']})
+            (latitude, longitude, {'Name': row['name'], 'Type': label})
             for latitude, longitude, row in places.load_places(place_type) if row['name']],
             pin(color, icon, existing=True), show)
     legend.add_legend(
