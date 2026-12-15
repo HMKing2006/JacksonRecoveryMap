@@ -4,12 +4,14 @@ Past uses and contaminants are from EPA's fact sheet "Past Property Uses May Res
 Brownfield Site" (EPA 560F19006, September 2019). County land use codes follow the Standard
 Land Use Coding Manual; the ones below were checked against owner names and building types.
 
-A lot is a likely brownfield when its parcel record shows one of EPA's commercial or
+A lot is a confirmed brownfield when EPA has one on record at its street address. It is a
+likely brownfield when its parcel record shows one of EPA's commercial or
 industrial past uses, and a possible brownfield when it has a weaker sign: a trash and
 debris case, an old public or commercial building, or an EPA reported brownfield nearby.
 This is screening from records, not a site assessment.
 """
 import csv
+import re
 
 import numpy as np
 import shapely
@@ -17,12 +19,14 @@ import shapely
 import public_layers
 import study_area
 from points import DATA_DIR
-from settings import EPA_SITE_NEAR_M
+from settings import EPA_SAME_ADDRESS_M, EPA_SITE_NEAR_M
 
 LOT_BROWNFIELDS_PATH = DATA_DIR / 'lot_brownfields.csv'
 
 # Buildings from before this year may hold lead paint and asbestos, per EPA.
 LEAD_PAINT_BAN_YEAR = 1978
+
+STREET_DIRECTIONS = {'N', 'S', 'E', 'W', 'NO', 'NORTH', 'SOUTH', 'EAST', 'WEST'}
 
 # EPA past use -> its possible contaminants, and the county records that point to it:
 # land use codes (a code matches every code it starts, so '41' is 4100-4199), building
@@ -111,9 +115,40 @@ def nearest_epa_sites(lots):
     return nearest
 
 
-def classify_lot(row, parcel, epa_site):
-    """Return one lot's brownfield result: tier ('likely', 'possible', or None), the EPA
-    past uses that apply, the year built, and reasons written out for popups."""
+def street_address(address):
+    """Return (street numbers, first word of the street name), skipping directions, so that
+    '229 233 NORTH FARISH STREET' and '229 N Farish St, Jackson' share a number and street.
+    Addresses numbered 0 have no real street number, so it is left out."""
+    words = re.findall(r'[A-Z0-9]+', address.upper().split(',')[0])
+    numbers = set()
+    while words and words[0].isdigit():
+        numbers.add(words.pop(0))
+    street = next((word for word in words if word not in STREET_DIRECTIONS), None)
+    return numbers - {'0'}, street
+
+
+def epa_sites_at_address(lots):
+    """Return, for each lot, (name, address) of the EPA reported brownfield at its street
+    address and plotted within EPA_SAME_ADDRESS_M, or None."""
+    site_points, sites = public_layers.load_layer('epa_brownfields')
+    lot_points = shapely.points(study_area.latlon_to_meters([lot[:2] for lot in lots]))
+    matches = [None] * len(lots)
+    for lot_index, site_index in zip(*shapely.STRtree(site_points).query(
+            lot_points, predicate='dwithin', distance=EPA_SAME_ADDRESS_M)):
+        site = sites[site_index]
+        lot_numbers, lot_street = street_address(lots[lot_index][2]['Address'])
+        site_numbers, site_street = street_address(site['location_address'])
+        if lot_street and lot_street == site_street and lot_numbers & site_numbers:
+            matches[lot_index] = (site['primary_name'].strip(), site['location_address'].strip())
+    return matches
+
+
+def classify_lot(row, parcel, epa_site, epa_site_here):
+    """Return one lot's brownfield result: tier ('confirmed', 'likely', 'possible', or None),
+    the EPA past uses that apply, the year built, and reasons written out for popups.
+
+    epa_site: from nearest_epa_sites. epa_site_here: from epa_sites_at_address.
+    """
     evidence = past_use_evidence(parcel)
     year = year_built(parcel)
     old = year is not None and year < LEAD_PAINT_BAN_YEAR
@@ -142,7 +177,11 @@ def classify_lot(row, parcel, epa_site):
         weak_reasons.append(f'The building on record was built in {year}. EPA lists buildings from '
                             'before 1978 for lead paint and asbestos, so test before reuse.')
 
-    if evidence:
+    if epa_site_here:
+        tier = 'confirmed'
+        name, address = epa_site_here
+        reasons.insert(0, f'EPA has a reported brownfield at this address: {name}, {address}.')
+    elif evidence:
         tier = 'likely'
     elif weak_reasons and not (len(weak_reasons) == 1 and old and not public_or_commercial):
         tier = 'possible'  # an old home alone is only a note, not a tier
@@ -161,15 +200,17 @@ def classify(lots, lot_parcels):
 
     lots, lot_parcels: from parcels.match_to_parcels.
     """
-    return [classify_lot(lot[2], parcel, epa_site)
-            for lot, parcel, epa_site in zip(lots, lot_parcels, nearest_epa_sites(lots))]
+    return [classify_lot(lot[2], parcel, epa_site, epa_site_here)
+            for lot, parcel, epa_site, epa_site_here in zip(
+                lots, lot_parcels, nearest_epa_sites(lots), epa_sites_at_address(lots))]
 
 
 def label(result):
     """Short brownfield status for popups, such as 'Likely: Automotive Repair'."""
     if result['tier'] is None:
         return 'Not flagged'
-    return f"{result['tier'].capitalize()}: {', '.join(result['past_uses']) or 'EPA reported site nearby'}"
+    epa_site = 'EPA reported site' + ('' if result['tier'] == 'confirmed' else ' nearby')
+    return f"{result['tier'].capitalize()}: {', '.join(result['past_uses']) or epa_site}"
 
 
 def load_epa_sites():

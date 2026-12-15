@@ -213,7 +213,8 @@ def lot_details(lot, parcel, brownfield, sqft):
 
 def liner_note(brownfield):
     """Whether bioretention on a lot needs an impermeable liner to keep pollution out of groundwater."""
-    return {'likely': 'Use an impermeable liner (likely brownfield)',
+    return {'confirmed': 'Use an impermeable liner (confirmed brownfield)',
+            'likely': 'Use an impermeable liner (likely brownfield)',
             'possible': 'Test the soil; use an impermeable liner if contaminated'
             }.get(brownfield['tier'], 'Not indicated by records')
 
@@ -260,12 +261,14 @@ def add_park_and_housing_layers(map_object, lots, lot_popups, lot_brownfields, p
 
 
 def add_brownfield_layers(map_object, lots, lot_popups, lot_brownfields):
-    """Mark likely and possible brownfields among the lots, and the brownfields EPA has on record."""
-    for label, tier, marker in [('Likely Brownfield', 'likely', pin(RED, 'industry')),
-                                ('Possible Brownfield', 'possible', ring(RED))]:
+    """Mark confirmed, likely, and possible brownfields among the lots, and the brownfields EPA
+    has on record."""
+    for label, tiers, marker in [
+            ('Confirmed or Likely Brownfield', ('confirmed', 'likely'), pin(RED, 'industry')),
+            ('Possible Brownfield', ('possible',), ring(RED))]:
         add_point_layer(map_object, label, [
             (*lot[:2], popup) for lot, popup, brownfield in zip(lots, lot_popups, lot_brownfields)
-            if brownfield['tier'] == tier], marker, show=False)
+            if brownfield['tier'] in tiers], marker, show=False)
     add_point_layer(map_object, 'EPA Reported Brownfield', [
         (latitude, longitude, {'Name': site['primary_name'], 'Address': site['location_address'],
                                'EPA record': site['facility_url']})
@@ -297,7 +300,7 @@ def legend_html():
                   (dot_swatch(AQUA), 'Pocket Park Suggested'),
                   (pin_swatch(GREEN, 'tree', True), 'Parks (existing)')],
         'Housing': [(dot_swatch(ORANGE), 'Housing or Park Suggested')],
-        'Brownfields': [(pin_swatch(RED, 'industry'), 'Likely Brownfield'),
+        'Brownfields': [(pin_swatch(RED, 'industry'), 'Confirmed or Likely Brownfield'),
                         (swatch(f'width:14px;height:14px;border-radius:50%;border:2px solid {RED}'),
                          'Possible Brownfield'),
                         (pin_swatch(RED, 'flag', True), 'EPA Reported Brownfield')],
@@ -353,7 +356,8 @@ def main():
     lot_brownfields = brownfields.classify(blighted_lots, lot_parcels)
     brownfields.write_lot_brownfields_csv(blighted_lots, lot_parcels, lot_brownfields)
     tiers = [brownfield['tier'] for brownfield in lot_brownfields]
-    print(f"Brownfields among blighted lots: {tiers.count('likely')} likely, "
+    print(f"Brownfields among blighted lots: {tiers.count('confirmed')} confirmed, "
+          f"{tiers.count('likely')} likely, "
           f"{tiers.count('possible')} possible")
     lot_sqft = parcels.area_sqft(lot_parcels, parcel_layer)
     priority_parks, housing_lots, pocket_parks, housing_problems = parks.suggest_uses(

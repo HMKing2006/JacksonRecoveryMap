@@ -8,15 +8,15 @@ Supports **Priority 1** in *Land Reuse Principles – Draft 1*: in brownfields, 
 
 | Layer                   | Look                       | Meaning                                                                                      |
 | ----------------------- | -------------------------- | -------------------------------------------------------------------------------------------- |
-| Likely Brownfield       | Solid red factory pin, off at start | A blighted lot whose county record shows a commercial or industrial past use that EPA lists   |
+| Confirmed or Likely Brownfield | Solid red factory pin, off at start | A blighted lot at the address of a brownfield EPA has on record, or whose county record shows a commercial or industrial past use that EPA lists   |
 | Possible Brownfield     | Red ring around the lot's dot, off at start | A blighted lot with a weaker sign: a trash and debris case, an old public or commercial building, or an EPA reported brownfield within 50 m |
 | EPA Reported Brownfield | White pin with a red outline and flag, off at start | A brownfield reported to EPA's ACRES system, with a link to its EPA record                    |
 
 Every blighted lot popup, on every layer, shows the lot's suggested use and why first, and also:
-- **Brownfield**: e.g. "Likely: Automotive Repair", "Possible: Illegal Dumping", or "Not flagged".
+- **Brownfield**: e.g. "Confirmed: Manufacturers and Power Generation", "Likely: Automotive Repair", "Possible: Illegal Dumping", or "Not flagged".
 - **Brownfield reason**: which county record or case triggered it, which EPA past use it matches, and the contaminants EPA lists for that use. Lots that aren't flagged say why not, or note a pre-1978 building.
 
-Bioretention Suggested and Priority Park Site with Rain Garden popups also show **Liner**: "Use an impermeable liner" for likely brownfields, "Test the soil; use an impermeable liner if contaminated" for possible ones.
+Bioretention Suggested and Priority Park Site with Rain Garden popups also show **Liner**: "Use an impermeable liner" for confirmed and likely brownfields, "Test the soil; use an impermeable liner if contaminated" for possible ones.
 
 `data/lot_brownfields.csv` has one row per blighted lot: tier, EPA past uses, land use code, building type, year built, and the reason.
 
@@ -25,10 +25,10 @@ Bioretention Suggested and Priority Park Site with Rain Garden popups also show 
 | Decision           | Choice                                                                                          |
 | ------------------ | ----------------------------------------------------------------------------------------------- |
 | Lots checked       | **The 3,210 blighted lots** in `jackson-blight-all-wards-all.csv` only                           |
-| Tiers              | **Likely** (EPA listed commercial or industrial use on record) and **Possible** (weaker signs)    |
+| Tiers              | **Confirmed** (EPA has a reported brownfield at the lot's address), **Likely** (EPA listed commercial or industrial use on record), and **Possible** (weaker signs) |
 | Pre-1978 homes     | **A popup note, not a tier.** EPA lists them for lead paint and asbestos, but that covers about 2,500 lots |
 | Effect on other layers | **Popup notes only.** Which lots are suggested for bioretention, parks, or housing is unchanged |
-| EPA reported sites | Shown as their own layer. A lot within **50 m** (`EPA_SITE_NEAR_M`) is a possible brownfield, since EPA's points are only roughly placed |
+| EPA reported sites | Shown as their own layer. A lot with the same street number and street, plotted within **200 m** (`EPA_SAME_ADDRESS_M`), is a confirmed brownfield. A lot within **50 m** (`EPA_SITE_NEAR_M`) is a possible brownfield, since EPA's points are only roughly placed |
 
 ## Method
 
@@ -52,14 +52,16 @@ The county land use codes follow the Standard Land Use Coding Manual. Each code 
 
 ## Results
 
-- **29 likely brownfields**: 13 manufacturing or industrial, 11 automotive repair, 5 gas stations.
-- **890 possible brownfields**: 867 have a trash and debris case, 41 have a public or commercial building from before 1978, and 6 are within 50 m of an EPA reported brownfield. Some lots have more than one sign.
+- **3 confirmed brownfields**: 407 Guidici St (Southern Coast), 2429 Livingston Rd (former Fire Station No. 10), and 1130 Capitol St (Masonic Temple Building). Their EPA points are plotted 63 to 151 m away, so matching by location alone misses them.
+- **28 likely brownfields**: 12 manufacturing or industrial, 11 automotive repair, 5 gas stations.
+- **889 possible brownfields**: 867 have a trash and debris case, 40 have a public or commercial building from before 1978, and 6 are within 50 m of an EPA reported brownfield. Some lots have more than one sign.
 - **2,030 other lots** have a pre-1978 building and get the lead and asbestos note.
-- **82 EPA reported brownfields** are in the study area. None is on a blighted lot's parcel.
-- Of the 2,491 Bioretention Suggested lots, 22 are likely and 680 are possible brownfields, so their popups carry a liner note. None of the 34 priority parks with a rain garden is a likely brownfield, and 6 are possible.
+- **82 EPA reported brownfields** are in the study area. None of their points falls on a blighted lot's parcel.
+- Of the 2,491 Bioretention Suggested lots, 2 are confirmed, 22 are likely, and 679 are possible brownfields, so their popups carry a liner note. None of the 34 priority parks with a rain garden is a likely brownfield, and 6 are possible.
 
 ## Known limitations
 
+- **Confirmed means on EPA's list, not proven contaminated today.** EPA's list includes sites that were assessed or cleaned up, so read the EPA record. It also misses lots whose address is written differently or numbered 0.
 - **Records show the current or last recorded use, not the full history.** A gas station torn down decades ago may now be coded as a house or vacant land. Historic Sanborn maps or city directories would catch these.
 - **A trash and debris case is not proof of dumping.** Many are ordinary litter, which is why they are only possible brownfields.
 - **No county code marks scrap yards or metal recycling**, so EPA's Metal Salvage and Recycling use is not checked. Owner names were not used, to keep the rules transparent.
