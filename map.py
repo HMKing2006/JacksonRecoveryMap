@@ -3,6 +3,7 @@ possible brownfields, and schools, houses of worship, parks, and community garde
 import math
 from html import escape
 from pathlib import Path
+from types import SimpleNamespace
 
 import folium
 import numpy as np
@@ -463,8 +464,12 @@ def legend_categories():
     ]
 
 
-def main():
-    """Build the Jackson map."""
+def analyze():
+    """Work out everything the map and export_lots.py need, without drawing anything.
+
+    In the result, lots, parcels, sqft, flow, brownfields, uses, and housing_problems each have one
+    entry per blighted lot, in the same order.
+    """
     parcel_layer = public_layers.load_layer('parcels')
     blighted_lots, lot_parcels = parcels.match_to_parcels(load_points(**BLIGHT_SOURCE), parcel_layer)
     drainage_reports = load_points(**DRAINAGE_SOURCE)
@@ -518,43 +523,55 @@ def main():
         bioretention, parcel_layer)
     lot_uses = suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_lots,
                               pocket_parks, housing_problems, lot_brownfields)
+    return SimpleNamespace(
+        lots=blighted_lots, parcels=lot_parcels, sqft=lot_sqft, flow=flow_results,
+        brownfields=lot_brownfields, uses=lot_uses, housing_problems=housing_problems,
+        priority_parks=priority_parks, housing_lots=housing_lots, pocket_parks=pocket_parks,
+        drainage_reports=drainage_reports, complaint_counts=complaint_counts,
+        flood_clusters=flood_clusters, flood_outlines=flood_outlines,
+        blight_clusters=blight_clusters, blight_outlines=blight_outlines)
+
+
+def main():
+    """Build the Jackson map."""
+    results = analyze()
     lot_popups = [lot_details(*details) for details in zip(
-        blighted_lots, lot_parcels, lot_brownfields, lot_sqft, flow_results, lot_uses)]
+        results.lots, results.parcels, results.brownfields, results.sqft, results.flow, results.uses)]
 
     jackson_coords = [32.2988, -90.1848]
     m = folium.Map(location=jackson_coords, zoom_start=12, tiles=None, prefer_canvas=True)
     folium.TileLayer('OpenStreetMap', control=False).add_to(m)
     add_flood_zone_layer(m)
-    flood_details = [{'complaints': sum(complaint_counts[index] for index in cluster),
-                      'addresses': len(cluster)} for cluster in flood_clusters]
-    add_cluster_layer(m, clusters.outlines_to_geojson(flood_outlines, flood_details),
+    flood_details = [{'complaints': sum(results.complaint_counts[index] for index in cluster),
+                      'addresses': len(cluster)} for cluster in results.flood_clusters]
+    add_cluster_layer(m, clusters.outlines_to_geojson(results.flood_outlines, flood_details),
                       'Drainage Report Cluster', BLUE,
                       {'complaints': 'Drainage complaints', 'addresses': 'Addresses'})
-    blight_details = [{'lots': len(cluster)} for cluster in blight_clusters]
-    add_cluster_layer(m, clusters.outlines_to_geojson(blight_outlines, blight_details),
+    blight_details = [{'lots': len(cluster)} for cluster in results.blight_clusters]
+    add_cluster_layer(m, clusters.outlines_to_geojson(results.blight_outlines, blight_details),
                       'Blighted Lot Cluster', GRAY, {'lots': 'Blighted lots'}, show=False)
     # Brownfield flags are screening, not a use, so they don't designate a lot.
-    undesignated = [index for index, (use, _) in enumerate(lot_uses) if use is None]
+    undesignated = [index for index, (use, _) in enumerate(results.uses) if use is None]
     print(f'{len(undesignated)} blighted lots have no reuse recommendation')
     add_point_layer(m, 'Undesignated Blighted Lot', [
-        (*blighted_lots[index][:2], lot_popups[index]) for index in undesignated], dot(LIGHT_GRAY))
+        (*results.lots[index][:2], lot_popups[index]) for index in undesignated], dot(LIGHT_GRAY))
     for use, label, growing_note, color in [
             ('Outdoor agriculture', 'Outdoor Agriculture Suggested', outdoor_growing_note, PINK),
             ('Indoor agriculture', 'Indoor Agriculture Suggested', indoor_growing_note, PURPLE)]:
-        chosen = [index for index, (lot_use, _) in enumerate(lot_uses) if lot_use == use]
+        chosen = [index for index, (lot_use, _) in enumerate(results.uses) if lot_use == use]
         print(f'{use} suggested for {len(chosen)} blighted lots')
         add_point_layer(m, label, [
-            (*blighted_lots[index][:2],
+            (*results.lots[index][:2],
              {**lot_popups[index],
-              'Before growing': growing_note(lot_parcels[index], lot_brownfields[index])})
+              'Before growing': growing_note(results.parcels[index], results.brownfields[index])})
             for index in chosen], dot(color))
     add_point_layer(m, 'Drainage Report', [
         (latitude, longitude, {'Address': row['Address'], 'Complaints': row['Total_Complaints']})
-        for latitude, longitude, row in drainage_reports], dot(NAVY, radius=3), show=False)
-    add_bioretention_layers(m, blighted_lots, lot_popups, lot_uses, flow_results, lot_brownfields)
-    add_park_and_housing_layers(m, blighted_lots, lot_popups, flow_results, lot_brownfields,
-                                priority_parks, housing_lots, pocket_parks)
-    add_brownfield_layers(m, blighted_lots, lot_popups, lot_brownfields)
+        for latitude, longitude, row in results.drainage_reports], dot(NAVY, radius=3), show=False)
+    add_bioretention_layers(m, results.lots, lot_popups, results.uses, results.flow, results.brownfields)
+    add_park_and_housing_layers(m, results.lots, lot_popups, results.flow, results.brownfields,
+                                results.priority_parks, results.housing_lots, results.pocket_parks)
+    add_brownfield_layers(m, results.lots, lot_popups, results.brownfields)
     for place_type, (label, color, icon, show) in PLACE_LAYERS.items():
         add_point_layer(m, label, [
             (latitude, longitude, {'Name': row['name'], 'Type': label})

@@ -58,7 +58,8 @@ Park and housing suggestions are described in [park_housing_plan.md](park_housin
 | `elevation.py`  | Downloads and caches the 5 m elevation grid                                                              |
 | `flow.py`       | Flow directions, the downhill trace for each lot, and the land that drains into it                       |
 | `runoff.py`     | Runoff coefficients by land use                                                                          |
-| `map.py`        | Runs everything and builds `map.html`                                                                    |
+| `map.py`        | Runs everything (`analyze`) and builds `map.html`                                                        |
+| `export_lots.py` | Writes `data/lot_reuses.csv`, the suggested uses and popup facts as a table                             |
 
 ### Settings
 
@@ -121,6 +122,25 @@ Tracing all lots takes about a second, so results are recomputed on every run an
 | `effective_drainage_ratio`                   | The effective area divided by the parcel's area, which the bioretention test uses              |
 
 **Drainage area** (`drainage_areas`). The trace starts from a point, but the drainage area is for the whole parcel. pysheds counts the cells that drain through every cell. All the water reaching a parcel also leaves it, so adding up that count at the cells where water leaves gives the land draining in. Water that leaves and comes back within 500 m is counted once. A plain ratio of 1 means only rain falling on the lot itself.
+
+### Lot table (`export_lots.py`)
+
+`.venv/bin/python export_lots.py` writes `data/lot_reuses.csv`: what the popups say, with each fact in its own column for sorting and totaling. It uses the same `map.analyze` results as the map, so the two agree as long as both are rerun after a change. There is one row per blight case, so a parcel with two cases has two rows. To count parcels, remove duplicates by `parcel`; to find them, use `blight_cases_on_parcel`. A blank cell means the fact doesn't apply or isn't on record. Units are in the column names.
+
+| Columns | Meaning |
+| --- | --- |
+| `address`, `parcel`, `ward`, `latitude`, `longitude` | Which lot |
+| `suggested_use`, `use_category` | The use on the map, and its group: Park, Bioretention, Housing, Agriculture, or None yet |
+| `bioretention_type` | Filled for bioretention lots and for parks with bioretention |
+| `park_rank`, `new_residents_served` | Filled for the 40 park sites. Residents are those newly within a 10 minute walk, counting higher ranked sites first, so they can be added up |
+| `lot_size_sqft`, `zoning`, `building_on_record`, `year_built`, `slope_percent` | The lot itself |
+| `in_...`, `drains_into_...`, `flow_distance_m`, `elevation_drop_m` | Flood risk position, as in `lot_flow.csv`. The `drains_into` cells are blank for lots already inside an area |
+| `effective_drainage_area_sqft`, `effective_drainage_ratio` | Runoff-weighted land draining onto the parcel, and that divided by the lot size |
+| `zoning_allows_homes`, `existing_or_suggested_park_within_10_min_walk` | Parts of the housing test |
+| `brownfield_status`, `brownfield_past_uses` | Confirmed, Likely, Possible, or Not flagged, and EPA's past use categories |
+| `blight_case`, `blight_priority`, `case_number`, `blight_cases_on_parcel` | The city's blight record |
+| `site_preparation`, `before_growing` | Notes for bioretention and agriculture lots |
+| `why`, `brownfield_reason` | The full sentences from the popup |
 
 ### Runoff (`runoff.py`)
 

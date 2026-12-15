@@ -25,6 +25,8 @@ HOMES_PER_BUILDING = {'RES': 1, 'MH': 1, 'DUP': 2, 'TRI': 3}
 APARTMENT_CODES = {'APT', 'GAPT'}
 MIN_APARTMENT_UNITS = 4
 
+NO_PARK_NEARBY = 'no park is within a 10 minute walk'
+
 
 def load_homes(parcel_layer):
     """Return (locations in meters, residents) for every parcel with a home on it.
@@ -104,7 +106,7 @@ def housing_problems(parcel, flooded, near_park, slope):
     if flooded:
         problems.append('it is in a FEMA flood zone')
     if not near_park:
-        problems.append('no park is within a 10 minute walk')
+        problems.append(NO_PARK_NEARBY)
     if slope > MAX_HOUSING_SLOPE_PERCENT:
         problems.append(f'its slope is {slope:.0f}%, over the {MAX_HOUSING_SLOPE_PERCENT}% limit')
     return problems
