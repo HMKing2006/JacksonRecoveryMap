@@ -235,15 +235,18 @@ def suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_
     return uses
 
 
-def lot_details(lot, parcel, brownfield, sqft):
-    """Popup details shared by every blighted lot layer.
+def lot_details(lot, parcel, brownfield, sqft, suggested_use):
+    """Popup details shared by every blighted lot layer, in the order they are shown.
 
     lot, parcel: one pair from parcels.match_to_parcels.
     brownfield: the lot's result from brownfields.classify.
     sqft: the lot's area in square feet, from parcels.area_sqft.
+    suggested_use: the lot's (use, why) from suggested_uses.
     """
     row = lot[2]
-    return {'Address': row['Address'], 'Parcel': parcel['parcel_f'],
+    use, why = suggested_use
+    return {'Address': row['Address'], 'Suggested use': use or 'None yet', 'Why': why,
+            'Parcel': parcel['parcel_f'],
             'Zoning': parcel['zoneclass'].strip() or 'Not recorded',
             'Lot size': f'{sqft:,.0f} sq ft',
             'Blight case': row['Action Type'],
@@ -415,10 +418,8 @@ def main():
         [bioretention_reason(result) is not None for result in flow_results], parcel_layer)
     lot_uses = suggested_uses(lot_parcels, lot_sqft, flow_results, priority_parks, housing_lots,
                               pocket_parks, housing_problems, lot_brownfields)
-    # Every popup leads with the lot's suggested use and why, then the lot's details.
-    lot_popups = [{'Suggested use': use or 'None yet', 'Why': why, **lot_details(*details)}
-                  for (use, why), details in zip(lot_uses, zip(blighted_lots, lot_parcels,
-                                                               lot_brownfields, lot_sqft))]
+    lot_popups = [lot_details(*details) for details in zip(
+        blighted_lots, lot_parcels, lot_brownfields, lot_sqft, lot_uses)]
 
     jackson_coords = [32.2988, -90.1848]
     m = folium.Map(location=jackson_coords, zoom_start=12, tiles=None, prefer_canvas=True)

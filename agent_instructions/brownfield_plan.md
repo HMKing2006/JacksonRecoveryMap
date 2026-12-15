@@ -12,7 +12,7 @@ Supports **Priority 1** in *Land Reuse Principles – Draft 1*: in brownfields, 
 | Likely Brownfield       | Orange ring around the lot's dot, off at start | A blighted lot whose county record shows a commercial or industrial past use that EPA lists   |
 | Possible Brownfield     | Yellow ring around the lot's dot, off at start | A blighted lot with a weaker sign: a trash and debris case, an old public or commercial building, or an EPA reported brownfield within 50 m |
 
-Every blighted lot popup, on every layer, shows the lot's suggested use and why first, and also:
+Every blighted lot popup, on every layer, shows the lot's address, suggested use, and why first, and also:
 - **Brownfield**: e.g. "Confirmed: Manufacturers and Power Generation", "Likely: Automotive Repair", "Possible: Illegal Dumping", or "Not flagged".
 - **Brownfield reason**: which county record or case triggered it, which EPA past use it matches, and the contaminants EPA lists for that use. Lots that aren't flagged say why not, or note a pre-1978 building.
 
