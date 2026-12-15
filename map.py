@@ -33,27 +33,27 @@ DRAINAGE_SOURCE = {'filename': 'JacksonDrainage.csv', 'address_column': 'Address
 # housing, pink and purple for agriculture, yellow to red rings for brownfields, gray for lots
 # with no recommendation.
 # Solid markers are recommendations; white pins with a colored outline are places that exist today;
-# rings flag a possible brownfield without hiding the lot's suggested use. The dot
-# colors (blue, indigo, orange, green, pink, purple) and the solid pin colors (green, blues) each pass a
-# color-blind check for markers that can sit side by side; anything else differs by shape.
-BLUE = '#257de0'
-LIGHT_BLUE = '#84b9f3'  # FEMA flood zones: paler, with a dashed edge, under everything else
-NAVY = '#0e3d7e'  # drainage reports: darker and smaller than the rain garden dots
-INDIGO = '#00005a'  # floodplain restoration: nearly black, to show up on the flood zones
-FLOW_BLUE = '#1757ac'
-GREEN = '#007a14'
+# rings flag a possible brownfield without hiding the lot's suggested use.
+# The colors were tuned as a set, so that dots, pins, and rings each stay distinct from the others
+# of their kind in full color and with red-, green-, or blue-weak vision. Changing one can undo that.
+BLUE = '#4983ed'
+LIGHT_BLUE = '#94b9f4'  # FEMA flood zones: paler, with a dashed edge, under everything else
+NAVY = '#26406b'  # drainage reports: darker and smaller than the rain garden dots
+INDIGO = '#000057'  # floodplain restoration: nearly black, to show up on the flood zones
+FLOW_BLUE = '#2859b1'
+GREEN = '#00711a'
 AQUA = '#00b894'  # community gardens
-ORANGE = '#f47230'
-PINK = '#ff7ad1'  # outdoor agriculture
-PURPLE = '#9a00a8'  # indoor agriculture
-GRAY = '#666666'
-LIGHT_GRAY = '#8a8a8a'  # undesignated lots: lighter, so the purple dots stand out from them
+ORANGE = '#f27701'
+PINK = '#ee96d3'  # outdoor agriculture
+PURPLE = '#8100b1'  # indoor agriculture
+GRAY = '#6b7280'
+LIGHT_GRAY = '#808388'  # undesignated lots: lighter, so the purple dots stand out from them
 
-# Brownfield rings: (layer name, tier, color), weakest sign first. The red is a deep one so it
-# stays distinct from the orange.
-BROWNFIELD_RINGS = [('Possible Brownfield', 'possible', '#f2c200'),
-                    ('Likely Brownfield', 'likely', '#f07a13'),
-                    ('Confirmed Brownfield', 'confirmed', '#b3001b')]
+# Brownfield rings: (layer name, tier, color), weakest sign first. They darken as the evidence gets
+# stronger, so the order shows without telling the hues apart.
+BROWNFIELD_RINGS = [('Possible Brownfield', 'possible', '#f6cb3c'),
+                    ('Likely Brownfield', 'likely', '#d4620f'),
+                    ('Confirmed Brownfield', 'confirmed', '#960d22')]
 
 # FEMA zone -> what it means, for hover text. Both are the "100-year" floodplain.
 FLOOD_ZONE_MEANINGS = {
