@@ -1,5 +1,6 @@
 """Build map.html: drainage reports, blighted lots, their clusters, suggested uses for lots,
 possible brownfields, and schools, parks, and community gardens."""
+import json
 from html import escape
 from pathlib import Path
 
@@ -467,8 +468,17 @@ def main():
             (latitude, longitude, {'Name': row['name']})
             for latitude, longitude, row in places.load_places(place_type) if row['name']],
             pin(color, icon, existing=True), show)
-    folium.LayerControl(collapsed=False).add_to(m)
+    layer_control = folium.LayerControl(collapsed=False).add_to(m)
     m.get_root().html.add_child(folium.Element(legend_html()))
+    # A layer turned on later draws on top, so put the brownfield rings and then the shaded
+    # areas back under the dots, whatever order they were turned on in. The last name ends up lowest.
+    under_dots = [label for label, _, _ in reversed(BROWNFIELD_RINGS)] + [
+        'Drainage Report Clusters', 'Blighted Lot Clusters', 'FEMA Flood Zones']
+    m.get_root().script.add_child(folium.Element(
+        f"window.addEventListener('load', () => {m.get_name()}.on('overlayadd', () => "
+        f"{json.dumps(under_dots)}.forEach(name => {{ "
+        f"const layer = {layer_control.get_name()}_layers.overlays[name]; "
+        f"if (layer && {m.get_name()}.hasLayer(layer)) layer.bringToBack(); }})));"))
     m.save(BASE_DIR / 'map.html')
 
 
