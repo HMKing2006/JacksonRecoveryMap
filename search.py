@@ -14,8 +14,8 @@ from legend import named_layers, script_object
 SEARCH_ONLY = {'Case number', 'Ward', 'ZIP'}
 
 CSS = """
-/* 414px is just past the legend panel. */
-.search{position:fixed;left:414px;top:16px;z-index:1001;width:min(690px,calc(100% - 430px));
+/* Centered in the window (345px is half the bar), but never left of 414px, just past the legend panel. */
+.search{position:fixed;left:max(414px,calc(50% - 345px));top:16px;z-index:1001;width:min(690px,calc(100% - 430px));
   font-family:Poppins,system-ui,sans-serif}
 .search-bar{display:flex;margin:0;overflow:hidden;background:#fff;border:1px solid #bfd0df;border-radius:9px;
   box-shadow:0 8px 24px rgba(10,45,75,.18)}
